@@ -37,6 +37,23 @@ try {
     $expectedMsiVersion = & (Join-Path $PSScriptRoot 'Get-MsiProductVersion.ps1') -Version $ExpectedVersion
     Assert-Package ($version -eq $expectedMsiVersion) 'Unexpected ProductVersion.'
     $tables = @(Read-MsiRows 'SELECT Name FROM _Tables' | ForEach-Object { $_[0] })
+    if ([Version]$ExpectedVersion -ge [Version]'2.1.0.3') {
+        Assert-Package ($tables -contains 'ListBox') 'Missing files-in-use ListBox table.'
+        $listRows = @(Read-MsiRows 'SELECT `Property` FROM `ListBox`')
+        Assert-Package ($listRows.Count -gt 0) 'The files-in-use ListBox table must have a persisted data stream.'
+        $errorDialog = @(Read-MsiRows "SELECT Value FROM Property WHERE Property = 'ErrorDialog'")[0][0]
+        Assert-Package ($errorDialog -eq 'ErrorDlg') 'The standard WiX error dialog must be registered.'
+        $dialogs = @(Read-MsiRows 'SELECT `Dialog` FROM `Dialog`' | ForEach-Object { $_[0] })
+        foreach ($dialog in @('ErrorDlg', 'MsiRMFilesInUse', 'FilesInUse', 'ProgressDlg')) {
+            Assert-Package ($dialogs -contains $dialog) "Missing installer dialog $dialog."
+        }
+        $errorIcons = @(Read-MsiRows "SELECT Control FROM Control WHERE Dialog_ = 'ErrorDlg' AND Control = 'ErrorIcon'")
+        Assert-Package ($errorIcons.Count -eq 1) 'The error dialog must include the ErrorIcon control.'
+        $restartEvents = @(Read-MsiRows 'SELECT `Control_` FROM `ControlEvent` WHERE `Dialog_` = ''MsiRMFilesInUse'' AND `Event` = ''RMShutdownAndRestart''')
+        Assert-Package ($restartEvents.Count -eq 1) 'The files-in-use dialog must allow Restart Manager to close applications.'
+        $restartInstructions = @(Read-MsiRows 'SELECT `Text` FROM `Control` WHERE `Dialog_` = ''MsiRMFilesInUse'' AND `Control` = ''Text''')
+        Assert-Package ($restartInstructions.Count -eq 1 -and $restartInstructions[0][0].Contains('MCP server > Start')) 'The files-in-use dialog must explain how to start the MCP server after setup.'
+    }
     foreach ($table in @('ServiceInstall', 'ServiceControl')) {
         if ($tables -contains $table) {
             Assert-Package (@(Read-MsiRows "SELECT * FROM $table").Count -eq 0) "$table must not register a Windows Service."

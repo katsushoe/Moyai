@@ -107,26 +107,34 @@ if ([string]::IsNullOrWhiteSpace($WixCommand)) {
 
     & dotnet tool run wix -- extension add WixToolset.Util.wixext/5.0.2
     if ($LASTEXITCODE -ne 0) { throw 'Pinned WiX utility extension restore failed.' }
+    & dotnet tool run wix -- extension add WixToolset.UI.wixext/5.0.2
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned WiX UI extension restore failed.' }
 
     & dotnet tool run wix -- build $wixSource -v `
         -arch x64 `
+        -loc (Join-Path $repositoryRoot 'installer/Moyai.en-us.wxl') `
         -d "MoyaiVersion=$msiVersion" `
         -d "PublishDirectory=$publishDirectory" `
         -d "ClientSetupExecutable=$clientSetupExecutable" `
         -d "ConfigOwnerActions=$ownerActions" `
         -ext WixToolset.Util.wixext `
+        -ext WixToolset.UI.wixext `
         -o $msiPath
 }
 else {
     & $WixCommand extension add WixToolset.Util.wixext/5.0.2
     if ($LASTEXITCODE -ne 0) { throw 'Pinned WiX utility extension restore failed.' }
+    & $WixCommand extension add WixToolset.UI.wixext/5.0.2
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned WiX UI extension restore failed.' }
     & $WixCommand build $wixSource -v `
         -arch x64 `
+        -loc (Join-Path $repositoryRoot 'installer/Moyai.en-us.wxl') `
         -d "MoyaiVersion=$msiVersion" `
         -d "PublishDirectory=$publishDirectory" `
         -d "ClientSetupExecutable=$clientSetupExecutable" `
         -d "ConfigOwnerActions=$ownerActions" `
         -ext WixToolset.Util.wixext `
+        -ext WixToolset.UI.wixext `
         -o $msiPath
 }
 if ($LASTEXITCODE -ne 0) { throw "MSI build failed with exit code $LASTEXITCODE." }
