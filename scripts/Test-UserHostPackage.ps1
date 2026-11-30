@@ -53,6 +53,26 @@ try {
         Assert-Package ($restartEvents.Count -eq 1) 'The files-in-use dialog must allow Restart Manager to close applications.'
         $restartInstructions = @(Read-MsiRows 'SELECT `Text` FROM `Control` WHERE `Dialog_` = ''MsiRMFilesInUse'' AND `Control` = ''Text''')
         Assert-Package ($restartInstructions.Count -eq 1 -and $restartInstructions[0][0].Contains('MCP server > Start')) 'The files-in-use dialog must explain how to start the MCP server after setup.'
+        Assert-Package ($tables -contains 'Wix4CloseApplication') 'Missing running-application detection table.'
+        $detections = @(Read-MsiRows 'SELECT `Target`, `Property` FROM `Wix4CloseApplication`' | ForEach-Object { "$($_[0])=$($_[1])" })
+        foreach ($detection in @('Moyai.Tray.exe=MOYAI_TRAY_WAS_RUNNING', 'Moyai.Mcp.exe=MOYAI_HOST_WAS_RUNNING')) {
+            Assert-Package ($detections -contains $detection) "Missing running-application detection $detection."
+        }
+        $detectSequence = @(Read-MsiRows "SELECT ``Sequence`` FROM ``InstallExecuteSequence`` WHERE ``Action`` = 'Wix4CloseApplications_X64'")
+        $validateSequence = @(Read-MsiRows "SELECT ``Sequence`` FROM ``InstallExecuteSequence`` WHERE ``Action`` = 'InstallValidate'")
+        Assert-Package ($detectSequence.Count -eq 1 -and [int]$detectSequence[0][0] -lt [int]$validateSequence[0][0]) 'Running-application detection must run before Restart Manager closes Moyai at InstallValidate.'
+        $stopSequence = @(Read-MsiRows "SELECT ``Sequence``, ``Condition`` FROM ``InstallExecuteSequence`` WHERE ``Action`` = 'StopRunningHost'")
+        Assert-Package ($stopSequence.Count -eq 1 -and [int]$stopSequence[0][0] -gt [int]$detectSequence[0][0] -and [int]$stopSequence[0][0] -lt [int]$validateSequence[0][0] -and $stopSequence[0][1] -eq 'MOYAI_HOST_WAS_RUNNING') 'The MCP host must be stopped after detection and before InstallValidate.'
+        $stopAction = @(Read-MsiRows "SELECT ``Type``, ``Source``, ``Target`` FROM ``CustomAction`` WHERE ``Action`` = 'StopRunningHost'")
+        Assert-Package ($stopAction.Count -eq 1 -and ([int]$stopAction[0][0] -band 0x400) -eq 0 -and ([int]$stopAction[0][0] -band 0x40) -eq 0x40 -and $stopAction[0][1] -eq 'ClientSetup' -and $stopAction[0][2].StartsWith('installer-stop-host --host-path ')) 'StopRunningHost must be an immediate ClientSetup action that ignores failure.'
+        foreach ($restart in @(@{ Id = 'RestartTrayWithHost'; Host = 'true' }, @{ Id = 'RestartTrayOnly'; Host = 'false' })) {
+            $rows = @(Read-MsiRows "SELECT ``Type``, ``Target`` FROM ``CustomAction`` WHERE ``Action`` = '$($restart.Id)'")
+            Assert-Package ($rows.Count -eq 1) "Missing custom action $($restart.Id)."
+            $type = [int]$rows[0][0]
+            # Commit (0x200|0x400 = 0x600 in-script commit), no NoImpersonate (0x800), Continue on failure (0x40).
+            Assert-Package (($type -band 0xE00) -eq 0x600 -and ($type -band 0x40) -eq 0x40) "$($restart.Id) must be an impersonated commit action that ignores failure."
+            Assert-Package ($rows[0][1].Contains('tray-start') -and $rows[0][1].Contains("--start-host $($restart.Host)")) "$($restart.Id) must start the tray through tray-start."
+        }
     }
     foreach ($table in @('ServiceInstall', 'ServiceControl')) {
         if ($tables -contains $table) {

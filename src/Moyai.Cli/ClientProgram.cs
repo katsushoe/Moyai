@@ -53,6 +53,8 @@ try
             "moyaictl host <start|stop|restart|status> [--config <moyai.json>]: manage the current user's host process.\n" +
             "moyaictl autostart <enable|disable|status>: manage logon startup separately from the running host.\n" +
             "profile-init: initialize the fixed configuration and per-user runtime state; enable autostart for a new configuration.\n" +
+            "tray-start --tray-path <absolute Moyai.Tray.exe> --start-host <true|false>: used by the MSI after an upgrade to start the tray again in the current user's context.\n" +
+            "installer-stop-host --host-path <absolute Moyai.Mcp.exe>: used by the MSI before replacing files; asks the running host to stop and ends only that installed host if it does not exit within 15 seconds.\n" +
             "configure|unconfigure <codex|claude> [--profile <user-directory>] [--config <moyai.json>]: manage the user's MCP entry.\n" +
             "--transaction [--transaction-id <id>]: retain rollback state for MSI. client-transaction <codex|claude> --phase <rollback|commit> [--profile <user-directory>] [--transaction-id <id>].\n" +
             "project-create --name <name>: create using only a name. project-ensure --name <name>: create only when missing.\n" +
@@ -133,6 +135,22 @@ try
         if (values.Count != 0) throw new ArgumentException("Unknown profile-uninstall option.");
         ServiceCommands.RemoveProductAutostart(transactionId, trayPath);
         Console.WriteLine(JsonSerializer.Serialize(new { ok = true, autostart = "removed_if_product_owned" }));
+        return 0;
+    }
+    if (command == "tray-start")
+    {
+        string trayPath = TrayStart.ValidateTrayPath(values.Remove("tray-path", out string? selectedTrayPath) ? selectedTrayPath : null);
+        bool startHost = TrayStart.ParseStartHost(values.Remove("start-host", out string? startHostValue) ? startHostValue : null);
+        if (values.Count != 0) throw new ArgumentException("Unknown tray-start option.");
+        int processId = TrayStart.Start(trayPath, startHost);
+        Console.WriteLine(JsonSerializer.Serialize(new { ok = true, trayProcessId = processId, startHost }));
+        return 0;
+    }
+    if (command == "installer-stop-host")
+    {
+        string hostPath = InstallerHostStop.ValidateHostPath(values.Remove("host-path", out string? selectedHostPath) ? selectedHostPath : null);
+        if (values.Count != 0) throw new ArgumentException("Unknown installer-stop-host option.");
+        Console.WriteLine(JsonSerializer.Serialize(await InstallerHostStop.StopAsync(hostPath)));
         return 0;
     }
     if (command == "profile-transaction")

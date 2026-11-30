@@ -11,6 +11,16 @@
     <Binary Id="ConfigOwnerActions" SourceFile="$(ConfigOwnerActions)" />
     <Icon Id="MoyaiIcon.ico" SourceFile="$(sys.SOURCEFILEDIR)..\src\Moyai.Tray\Assets\moyai.ico" />
     <Property Id="ARPPRODUCTICON" Value="MoyaiIcon.ico" />
+    <!-- Record, before Restart Manager closes Moyai at InstallValidate, whether the tray and host were running.
+         Windows Restart Manager cannot restart them: the elevated installer's session does not match the user's SID. -->
+    <util:CloseApplication Id="DetectRunningTray" Target="Moyai.Tray.exe" Property="MOYAI_TRAY_WAS_RUNNING" CloseMessage="no" EndSessionMessage="no" RebootPrompt="no" />
+    <util:CloseApplication Id="DetectRunningHost" Target="Moyai.Mcp.exe" Property="MOYAI_HOST_WAS_RUNNING" CloseMessage="no" EndSessionMessage="no" RebootPrompt="no" />
+    <!-- Stop the windowless MCP host before InstallValidate, so its files are not left in use and nobody has to stop it by hand.
+         Immediate actions run as the installing user, which the host's per-user control pipe requires. -->
+    <CustomAction Id="StopRunningHost" BinaryRef="ClientSetup" ExeCommand="installer-stop-host --host-path &quot;[BinFolder]host\Moyai.Mcp.exe&quot;" Execute="immediate" Return="ignore" />
+    <!-- After a successful installation, start the tray again in the logged-on user's context; the tray starts the host if it was running. -->
+    <CustomAction Id="RestartTrayWithHost" BinaryRef="ClientSetup" ExeCommand="tray-start --tray-path &quot;[BinFolder]tray\Moyai.Tray.exe&quot; --start-host true" Execute="commit" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="RestartTrayOnly" BinaryRef="ClientSetup" ExeCommand="tray-start --tray-path &quot;[BinFolder]tray\Moyai.Tray.exe&quot; --start-host false" Execute="commit" Impersonate="yes" Return="ignore" />
     <Property Id="MOYAI_CONFIG_OWNER_ACCOUNT" Secure="yes" />
     <CustomAction Id="ResolveConfigOwner" BinaryRef="ConfigOwnerActions" DllEntry="ResolveConfigurationOwner" Execute="immediate" Return="check" />
     <SetProperty Id="MOYAI_CLIENT_TRANSACTION" Value="[ProductCode]-[CLIENTPROCESSID]-[Date]-[Time]" Before="InstallInitialize" Sequence="execute" />
@@ -96,6 +106,11 @@
       <Custom Action="RollbackRemoveUserProfile" After="InstallInitialize" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="RemoveUserAutostart" After="RollbackRemoveUserProfile" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="CommitRemoveUserProfile" After="RemoveUserAutostart" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <!-- The utility extension schedules detection before InstallFiles; by then Restart Manager has already closed Moyai. -->
+      <Custom Action="override Wix4CloseApplications_X64" Before="InstallValidate" Condition="VersionNT &gt; 400" />
+      <Custom Action="StopRunningHost" After="Wix4CloseApplications_X64" Condition="MOYAI_HOST_WAS_RUNNING" />
+      <Custom Action="RestartTrayWithHost" Before="InstallFinalize" Condition="MOYAI_HOST_WAS_RUNNING AND NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="RestartTrayOnly" Before="InstallFinalize" Condition="MOYAI_TRAY_WAS_RUNNING AND NOT MOYAI_HOST_WAS_RUNNING AND NOT REMOVE~=&quot;ALL&quot;" />
     </InstallExecuteSequence>
     <SetDirectory Id="INSTALLFOLDER" Value="[WindowsVolume]Moyai" Sequence="both" Condition="NOT INSTALLFOLDER" />
 

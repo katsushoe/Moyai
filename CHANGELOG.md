@@ -5,7 +5,8 @@
 ## 2.1.0.3
 
 - Fixed the installer failing with Windows Installer errors 2803/2867 when Moyai is running during an upgrade. The setup now shows a files-in-use dialog that can close the running Moyai programs automatically, and an error dialog.
-- After an upgrade closes Moyai, Windows Installer now starts the tray again, and the MCP host too if it was running. The tray registers with Windows Restart Manager for update-only restarts (not after crashes, hangs or reboots). Windows restarts only programs that had been running for at least 60 seconds.
+- After an upgrade closes a running Moyai, setup now starts the tray again in the logged-on user's context once installation succeeds, and the MCP host too if it was running. Windows Restart Manager cannot do this itself, because the elevated installer cannot restart the user's programs.
+- Setup now stops a running MCP host itself before replacing files, so you no longer have to stop it by hand when its files are in use. It asks the host to stop, and ends only the installed host if it has not exited within 15 seconds.
 
 ## 2.1.0.2
 

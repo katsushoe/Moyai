@@ -7,7 +7,6 @@ public partial class MainForm
     private readonly IServerController _serverController;
     private readonly Func<bool> _confirmStop;
     private readonly StatusLed _statusLed = new();
-    private readonly TrayRestart _restart = new();
     private readonly CancellationTokenSource _serverLifetime = new();
     private ServerStatus? _serverStatus;
     private bool _serverBusy;
@@ -70,7 +69,6 @@ public partial class MainForm
 
     private void UpdateServerState()
     {
-        _restart.Update(_serverStatus?.State);
         serverStateItem.Text = _serverOperation ?? DescribeServerStatus();
         serverStateItem.Image = serverItem.Image = _statusLed.For(_serverStatus);
         serverStateItem.AccessibleDescription = serverStateItem.Text;
