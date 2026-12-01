@@ -5,13 +5,28 @@ namespace Moyai.Tray;
 /// <summary>4色のピル型LEDを生成・共有し、終了時に破棄します。</summary>
 internal sealed class StatusLed : IDisposable
 {
-    private readonly Bitmap _running = Draw(Color.FromArgb(40, 190, 70));
-    private readonly Bitmap _notResponding = Draw(Color.FromArgb(240, 170, 30));
-    private readonly Bitmap _error = Draw(Color.FromArgb(215, 50, 45));
-    private readonly Bitmap _stopped = Draw(Color.FromArgb(150, 150, 150));
+    internal static readonly Color RunningColor = Color.FromArgb(40, 190, 70);
+    internal static readonly Color NotRespondingColor = Color.FromArgb(240, 170, 30);
+    internal static readonly Color ErrorColor = Color.FromArgb(215, 50, 45);
+    internal static readonly Color StoppedColor = Color.FromArgb(150, 150, 150);
+
+    private readonly Bitmap _running = Draw(RunningColor);
+    private readonly Bitmap _notResponding = Draw(NotRespondingColor);
+    private readonly Bitmap _error = Draw(ErrorColor);
+    private readonly Bitmap _stopped = Draw(StoppedColor);
 
     internal Image For(ServerStatus? status) => status?.State switch
     { ServerState.Running => _running, ServerState.NotResponding => _notResponding, ServerState.Error => _error, _ => _stopped };
+
+    /// <summary>通知領域アイコンのランプ色を返します。状態を一度も確認していない間はランプを表示しません（null）。</summary>
+    internal static Color? TrayColorFor(ServerState? state) => state switch
+    {
+        ServerState.Running => RunningColor,
+        ServerState.NotResponding => NotRespondingColor,
+        ServerState.Error => ErrorColor,
+        ServerState.Stopped => StoppedColor,
+        _ => null,
+    };
 
     private static Color Light(Color color) => Color.FromArgb(
         color.R + (int)((255 - color.R) * .6), color.G + (int)((255 - color.G) * .6), color.B + (int)((255 - color.B) * .6));

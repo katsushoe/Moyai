@@ -20,6 +20,7 @@ public partial class MainForm : Form
     private bool _hostControlsEnabled = true;
     private Icon? _trayIconImage;
     private bool? _trayIconForLightTaskbar;
+    private Color? _trayIconLamp;
 
     public MainForm(bool startHostOnLoad) : this(startHostOnLoad, null, checkForUpdates: true) { }
 
@@ -52,14 +53,18 @@ public partial class MainForm : Form
         autostartItem.Checked = IsAutostartEnabled();
     }
 
-    /// <summary>タスクバーの配色に合わせて通知領域アイコン（黒線または白線）を設定します。</summary>
+    /// <summary>
+    /// タスクバーの配色に合わせた通知領域アイコン（黒線または白線）に、MCPサーバー状態のランプを重ねて設定します。
+    /// </summary>
     private void ApplyTrayIcon()
     {
         bool lightTaskbar = TrayIcons.IsLightTaskbar();
-        if (_trayIconForLightTaskbar == lightTaskbar) return;
+        Color? lamp = StatusLed.TrayColorFor(_serverStatus?.State);
+        if (_trayIconForLightTaskbar == lightTaskbar && _trayIconLamp == lamp && _trayIconImage is not null) return;
         Icon? previous = _trayIconImage;
-        _trayIconImage = TrayIcons.LoadTray(lightTaskbar);
+        _trayIconImage = TrayIcons.LoadTray(lightTaskbar, lamp);
         _trayIconForLightTaskbar = lightTaskbar;
+        _trayIconLamp = lamp;
         trayIcon.Icon = _trayIconImage;
         previous?.Dispose();
     }

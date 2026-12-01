@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Moyai notification-area icon now shows an MCP server status lamp in its bottom-right corner (green running, yellow not responding, red error, gray stopped). The icon tooltip also shows the status.
+
 ## 2.1.0.3
 
 - Fixed the installer failing with Windows Installer errors 2803/2867 when Moyai is running during an upgrade. The setup now shows a files-in-use dialog that can close the running Moyai programs automatically, and an error dialog.

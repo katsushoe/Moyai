@@ -76,6 +76,61 @@ public sealed class TrayIconTests
         trayIcon.Visible = false;
     });
 
+    [Theory]
+    [InlineData(0, 40, 190, 70)]
+    [InlineData(1, 240, 170, 30)]
+    [InlineData(2, 215, 50, 45)]
+    [InlineData(3, 150, 150, 150)]
+    public void TrayLampColorMatchesMenuLed(int state, int red, int green, int blue)
+    {
+        // state は ServerState（Running, NotResponding, Error, Stopped）の順の値です。
+        Color? color = StatusLed.TrayColorFor((ServerState)state);
+
+        Assert.Equal(Color.FromArgb(red, green, blue).ToArgb(), color!.Value.ToArgb());
+    }
+
+    [Fact]
+    public void TrayLampIsHiddenUntilStatusIsKnown()
+    {
+        Assert.Null(StatusLed.TrayColorFor(null));
+    }
+
+    [Fact]
+    public void DrawWithLampPaintsLampInBottomRightCorner()
+    {
+        using Icon baseIcon = TrayIcons.LoadTray(lightTaskbar: false);
+        var size = new Size(32, 32);
+
+        using Bitmap bitmap = TrayIcons.DrawWithLamp(baseIcon, size, StatusLed.RunningColor);
+        using Bitmap plain = new(size.Width, size.Height);
+        using (Graphics graphics = Graphics.FromImage(plain)) graphics.DrawIcon(baseIcon, new Rectangle(Point.Empty, size));
+
+        // ランプの中心は状態色、外周付近は白い縁取り、左上は元のアイコンのまま。
+        Assert.Equal(StatusLed.RunningColor.ToArgb(), bitmap.GetPixel(24, 24).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(24, 17).ToArgb());
+        Assert.Equal(plain.GetPixel(4, 4).ToArgb(), bitmap.GetPixel(4, 4).ToArgb());
+    }
+
+    [Fact]
+    public void LoadTrayWithLampReturnsSmallIconSize()
+    {
+        using Icon icon = TrayIcons.LoadTray(lightTaskbar: true, StatusLed.ErrorColor);
+
+        Assert.Equal(SystemInformation.SmallIconSize, icon.Size);
+    }
+
+    [Fact]
+    public void MainFormTrayTooltipShowsServerState() => RunOnSta(() =>
+    {
+        using var form = new MainForm(false, _ => Task.FromResult("{}"));
+
+        NotifyIcon trayIcon = (NotifyIcon)typeof(MainForm)
+            .GetField("trayIcon", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(form)!;
+
+        Assert.StartsWith("Moyai MCP - ", trayIcon.Text);
+        trayIcon.Visible = false;
+    });
+
     /// <summary>ICO ファイルのディレクトリから各画像の一辺の画素数を読み取ります（0 は 256 を表します）。</summary>
     private static int[] ReadIconDirectorySizes(Stream stream)
     {

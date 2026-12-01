@@ -132,6 +132,8 @@ When an MSI upgrade closes a running Moyai, setup starts the tray again in the l
 
 The MCP server submenu is placed above the separator before Exit, preserving the other existing entries. It contains a non-clickable status row, a separator, Check status, Start, and Stop. Both the parent menu and status row show a 16×16 pill LED. Before the first check the status is unknown with a gray LED.
 
+The Moyai notification-area icon also shows the same state as a round lamp with a white rim in its bottom-right corner, using the colors below. No lamp is shown before the first check. Hovering over the icon shows "Moyai MCP - " followed by the status.
+
 | State | Classification | LED base color |
 | --- | --- | --- |
 | Running | HTTP 2xx and JSON `status` equals `ok`; display `version` when present | Green RGB(40,190,70) |
