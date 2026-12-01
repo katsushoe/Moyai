@@ -45,8 +45,11 @@ public sealed partial class ProviderRoutingService
             return Failure(request.Operation, "operation_audit_unavailable", "Operation audit is unavailable; request not dispatched.");
         RepositoryProviderResult raw = await provider.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
         BranchProtectionResult result = BranchProtectionResult.Parse(request.Project, "githubie", request.Branch!, request.Operation, raw);
-        if (!await TryAuditAsync(entry with { Outcome = result.Ok ? "succeeded" : result.Error!.Outcome,
-            Code = result.Ok ? result.Protection!.Changed == true ? "changed" : "unchanged" : result.Error!.Code }, CancellationToken.None).ConfigureAwait(false))
+        if (!await TryAuditAsync(entry with
+        {
+            Outcome = result.Ok ? "succeeded" : result.Error!.Outcome,
+            Code = result.Ok ? result.Protection!.Changed == true ? "changed" : "unchanged" : result.Error!.Code
+        }, CancellationToken.None).ConfigureAwait(false))
             return new(false, request.Operation.ContractName(), null, "operation_audit_result_unknown", "Final operation audit failed; independently inspect state.", true);
         if (!result.Ok && raw.Ok)
             return new(false, request.Operation.ContractName(), null, result.Error!.Code, "Provider mutation result could not be confirmed.", result.Error.Outcome == "unknown");

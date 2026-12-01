@@ -8,11 +8,18 @@ public sealed class GithubieDiscoveryRecordTests
 {
     private static JsonObject Record() => new()
     {
-        ["schema_version"] = 1, ["provider_id"] = "githubie", ["profile_id"] = Guid.NewGuid().ToString(),
-        ["owner_sid"] = "S-1-5-21-123", ["session_id"] = 1, ["process_id"] = 123,
-        ["process_start_utc_ticks"] = 123456789, ["endpoint"] = "http://127.0.0.1:54321/mcp",
-        ["generation"] = Guid.NewGuid().ToString("N"), ["runtime_path"] = Path.GetFullPath("Githubie.Server.exe"),
-        ["runtime_sha256"] = new string('A', 64), ["profile_sha256"] = new string('B', 64),
+        ["schema_version"] = 1,
+        ["provider_id"] = "githubie",
+        ["profile_id"] = Guid.NewGuid().ToString(),
+        ["owner_sid"] = "S-1-5-21-123",
+        ["session_id"] = 1,
+        ["process_id"] = 123,
+        ["process_start_utc_ticks"] = 123456789,
+        ["endpoint"] = "http://127.0.0.1:54321/mcp",
+        ["generation"] = Guid.NewGuid().ToString("N"),
+        ["runtime_path"] = Path.GetFullPath("Githubie.Server.exe"),
+        ["runtime_sha256"] = new string('A', 64),
+        ["profile_sha256"] = new string('B', 64),
         ["protected_credential"] = Convert.ToBase64String([1, 2, 3]),
     };
 

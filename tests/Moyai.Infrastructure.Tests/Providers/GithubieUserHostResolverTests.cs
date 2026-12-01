@@ -83,10 +83,18 @@ public sealed class GithubieUserHostResolverTests
             byte[] envelope = [.. "Githubie.UserDPAPI.v2\0"u8, .. blob];
             var record = new JsonObject
             {
-                ["schema_version"] = 1, ["provider_id"] = "githubie", ["profile_id"] = ProfileId.ToString(), ["owner_sid"] = Sid,
-                ["session_id"] = process.SessionId, ["process_id"] = process.Id, ["process_start_utc_ticks"] = process.StartTime.ToUniversalTime().Ticks,
-                ["endpoint"] = "http://127.0.0.1:54321/mcp", ["generation"] = Generation, ["runtime_path"] = Runtime,
-                ["runtime_sha256"] = publishedRuntimeHash ?? RuntimeHash, ["profile_sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(Root, "profile.json")))),
+                ["schema_version"] = 1,
+                ["provider_id"] = "githubie",
+                ["profile_id"] = ProfileId.ToString(),
+                ["owner_sid"] = Sid,
+                ["session_id"] = process.SessionId,
+                ["process_id"] = process.Id,
+                ["process_start_utc_ticks"] = process.StartTime.ToUniversalTime().Ticks,
+                ["endpoint"] = "http://127.0.0.1:54321/mcp",
+                ["generation"] = Generation,
+                ["runtime_path"] = Runtime,
+                ["runtime_sha256"] = publishedRuntimeHash ?? RuntimeHash,
+                ["profile_sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(Root, "profile.json")))),
                 ["protected_credential"] = Convert.ToBase64String(envelope),
             };
             File.WriteAllText(Path.Combine(data, "connection.json"), record.ToJsonString());

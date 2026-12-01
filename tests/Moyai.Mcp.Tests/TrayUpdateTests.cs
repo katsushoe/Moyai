@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Moyai.Tray;
 
 namespace Moyai.Mcp.Tests;

@@ -1,4 +1,4 @@
-using Moyai.Cli;
+﻿using Moyai.Cli;
 
 namespace Moyai.Mcp.Tests;
 

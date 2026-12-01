@@ -233,10 +233,10 @@ public sealed class TrayWindowTests
 
     private static MainForm Fixture(Func<string, Task<string>> execute, IServerController? controller = null) =>
         new(false, execute, serverController: controller ?? new FakeServer(_ => Task.FromResult(Running)), confirmStop: () => true)
-    {
-        StartPosition = FormStartPosition.Manual,
-        Location = new System.Drawing.Point(-20000, -20000)
-    };
+        {
+            StartPosition = FormStartPosition.Manual,
+            Location = new System.Drawing.Point(-20000, -20000)
+        };
 
     private sealed class FakeServer(Func<string, Task<string>> execute) : IServerController
     {
@@ -290,7 +290,8 @@ public sealed class TrayWindowTests
                 System.Windows.Forms.Application.Idle -= Execute;
                 System.Windows.Forms.Application.ThreadException -= handler;
             }
-        }) { IsBackground = true };
+        })
+        { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "The tray status UI blocked the STA message loop.");

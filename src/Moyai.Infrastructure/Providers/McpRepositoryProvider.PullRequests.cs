@@ -42,12 +42,27 @@ public sealed partial class McpRepositoryProvider
         RepositoryProviderResult? invalid = ValidatePullRequestState(request);
         if (invalid is not null) return invalid;
         PullRequestMergeInput input = request.PullRequestMerge!;
-        RepositoryProviderRequest read = request with { Operation = RepositoryOperation.PullRequestGet,
-            PullRequestRead = new(input.PullRequestId), OperationId = Guid.NewGuid().ToString("N") };
+        RepositoryProviderRequest read = request with
+        {
+            Operation = RepositoryOperation.PullRequestGet,
+            PullRequestRead = new(input.PullRequestId),
+            OperationId = Guid.NewGuid().ToString("N")
+        };
         RepositoryProviderResult before = await ExecuteOnceAsync(read, cancellationToken).ConfigureAwait(false);
-        if (!before.Ok) return before with { Operation = request.Operation.ContractName(), ResultUnknown = false,
-            ErrorMessage = System.Text.Json.JsonSerializer.Serialize(new { error = new { code = before.ErrorCode,
-                outcome = "not_executed", provider_detail = before.ErrorMessage } }) };
+        if (!before.Ok) return before with
+        {
+            Operation = request.Operation.ContractName(),
+            ResultUnknown = false,
+            ErrorMessage = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                error = new
+                {
+                    code = before.ErrorCode,
+                    outcome = "not_executed",
+                    provider_detail = before.ErrorMessage
+                }
+            })
+        };
         PullRequestStateResult parsed = PullRequestStateResult.Parse(request.Project, "githubie", input.PullRequestId, before);
         if (!parsed.Ok) return new(false, request.Operation.ContractName(), null, parsed.Error!.Code, parsed.Error.Code);
         PullRequestStateInfo snapshot = parsed.PullRequest!;

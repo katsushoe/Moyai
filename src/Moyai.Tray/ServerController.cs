@@ -82,8 +82,12 @@ internal sealed class ServerController(string configPath, string serverPath) : I
                 // 応答待ちの既存プロセスへ重ねて起動しません。
                 if (HasServerProcess()) return;
                 _ = MoyaiSettings.Load(configPath);
-                var start = new ProcessStartInfo(serverPath) { UseShellExecute = false, CreateNoWindow = true,
-                    WorkingDirectory = Path.GetDirectoryName(serverPath)! };
+                var start = new ProcessStartInfo(serverPath)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WorkingDirectory = Path.GetDirectoryName(serverPath)!
+                };
                 start.ArgumentList.Add("--config");
                 start.ArgumentList.Add(configPath);
                 using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the Moyai MCP server.");

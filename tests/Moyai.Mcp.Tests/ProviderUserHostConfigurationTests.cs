@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Moyai.Configuration;
 
 namespace Moyai.Mcp.Tests;
@@ -28,8 +28,10 @@ public sealed class ProviderUserHostConfigurationTests
     {
         ProviderSettings provider = new("githubie", null, "github", true)
         {
-            AuthenticationMode = "windows_owner", ConnectionMode = "githubie_user_host_v1",
-            RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"), RuntimeSha256 = new string('A', 64),
+            AuthenticationMode = "windows_owner",
+            ConnectionMode = "githubie_user_host_v1",
+            RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"),
+            RuntimeSha256 = new string('A', 64),
         };
         Settings(provider).Validate();
         MoyaiSettings loaded = JsonSerializer.Deserialize<MoyaiSettings>(JsonSerializer.Serialize(Settings(provider), MoyaiSettings.JsonOptions), MoyaiSettings.JsonOptions)!;

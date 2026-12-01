@@ -1,4 +1,4 @@
-using Moyai.Configuration;
+﻿using Moyai.Configuration;
 
 namespace Moyai.Cli;
 

@@ -19,7 +19,9 @@ public sealed class ResponseLossHandlerTests
         using var client = new HttpClient(loss, false);
         var options = new McpRepositoryProviderOptions("buckettie", null, "bitbucket")
         {
-            AuthenticationMode = "windows_owner", ConnectionMode = "buckettie_user_host_v1", RuntimeDirectory = Path.GetFullPath("isolated-runtime"),
+            AuthenticationMode = "windows_owner",
+            ConnectionMode = "buckettie_user_host_v1",
+            RuntimeDirectory = Path.GetFullPath("isolated-runtime"),
             ConnectionResolver = (_, _) => new UserHostConnection(Endpoint, "fixture-credential", "fixture-generation")
         };
         var provider = new McpRepositoryProvider(options, new Factory(client));
@@ -87,11 +89,24 @@ public sealed class ResponseLossHandlerTests
                 if (tool == "get_version") data = new { version = "2.0.1.0" };
                 else if (tool == "bitbucket_provider_capabilities") data = new
                 {
-                    contract_version = 3, operations = new { repository_commit = true },
-                    authentication = new { provider_id = "buckettie", authentication_mode = "windows_owner", owner_protocol_version = 1,
-                        requires_assertion = false, project_binding_required = false, integration_mode = "moyai", direct_connection = "unrestricted",
-                        replay_protection = false, required_audience = (string?)null, protocol_version = (int?)null, algorithm = (string?)null,
-                        tool_scopes = new { }, supported_tools = new[] { "bitbucket_repository_commit" } }
+                    contract_version = 3,
+                    operations = new { repository_commit = true },
+                    authentication = new
+                    {
+                        provider_id = "buckettie",
+                        authentication_mode = "windows_owner",
+                        owner_protocol_version = 1,
+                        requires_assertion = false,
+                        project_binding_required = false,
+                        integration_mode = "moyai",
+                        direct_connection = "unrestricted",
+                        replay_protection = false,
+                        required_audience = (string?)null,
+                        protocol_version = (int?)null,
+                        algorithm = (string?)null,
+                        tool_scopes = new { },
+                        supported_tools = new[] { "bitbucket_repository_commit" }
+                    }
                 };
                 else { CompletedMutations++; data = new { ok = true, data = new { commit_hash = new string('a', 40) } }; }
                 result = new { isError = false, content = Array.Empty<object>(), structuredContent = data };

@@ -36,9 +36,14 @@ public sealed partial class McpRepositoryProvider
             string? raw = response.StructuredContent?.GetRawText() ?? response.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text;
             bool unknown = parsed.ResultUnknown || mutation && (OwnerOutcomeUnknown(raw, _options.UsesGithubieUserHost)
                 || parsed.ErrorCode == "provider_invalid_response" && session.ToolDispatched);
-            return parsed with { Ok = parsed.Ok && !unknown, Output = session.Redact(parsed.Output),
-                ErrorMessage = session.Redact(parsed.ErrorMessage), ResultUnknown = unknown,
-                ErrorCode = unknown && parsed.ErrorCode is null ? "provider_result_unknown" : parsed.ErrorCode };
+            return parsed with
+            {
+                Ok = parsed.Ok && !unknown,
+                Output = session.Redact(parsed.Output),
+                ErrorMessage = session.Redact(parsed.ErrorMessage),
+                ResultUnknown = unknown,
+                ErrorCode = unknown && parsed.ErrorCode is null ? "provider_result_unknown" : parsed.ErrorCode
+            };
         }
         catch (ProviderAuthenticationException exception)
         { return new(false, request.Operation.ContractName(), null, exception.Code, exception.Code); }

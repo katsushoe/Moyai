@@ -124,8 +124,10 @@ public sealed class PublicationTransportTests
 
     private static McpRepositoryProviderOptions Options(bool owner) => owner ? new("githubie", null, "github")
     {
-        AuthenticationMode = "windows_owner", ConnectionMode = "githubie_user_host_v1",
-        RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"), RuntimeSha256 = new string('A', 64),
+        AuthenticationMode = "windows_owner",
+        ConnectionMode = "githubie_user_host_v1",
+        RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"),
+        RuntimeSha256 = new string('A', 64),
         ConnectionResolver = (_, _) => new UserHostConnection(new Uri("http://127.0.0.1:54321/mcp"), Credential, "00000000000000000000000000000001")
     } : new("githubie", new Uri("http://127.0.0.1:54321/mcp"), "github");
     private sealed class Factory(HttpMessageHandler handler) : IHttpClientFactory
@@ -152,21 +154,45 @@ public sealed class PublicationTransportTests
                 ? ["get_version", "github_provider_capabilities", "github_pr_publish_create"]
                 : ["get_version", "github_provider_capabilities", "github_pr_publish_create", "github_pr_publish_status"];
             if (method == "server/discover") result = new { supportedVersions = new[] { "2026-07-28" }, capabilities = new { tools = new { } }, ttlMs = 0, cacheScope = "private" };
-            else if (method == "initialize") result = new { protocolVersion = root.GetProperty("params").GetProperty("protocolVersion").GetString(),
-                capabilities = new { tools = new { } }, serverInfo = new { name = "publication-fixture", version = "2.1.4.0" } };
+            else if (method == "initialize") result = new
+            {
+                protocolVersion = root.GetProperty("params").GetProperty("protocolVersion").GetString(),
+                capabilities = new { tools = new { } },
+                serverInfo = new { name = "publication-fixture", version = "2.1.4.0" }
+            };
             else if (method == "tools/list") result = new { tools = tools.Select(name => new { name, inputSchema = new { type = "object" } }) };
             else
             {
                 string tool = root.GetProperty("params").GetProperty("name").GetString()!;
                 object payload;
                 if (tool == "get_version") payload = new { ok = true, data = "2.1.4.0" };
-                else if (tool == "github_provider_capabilities") payload = new { ok = true, data = new {
-                    pull_request_publish_create = scenario != "no-create",
-                    pull_request_publish_status = scenario == "string-status" ? (object)"true" : scenario != "no-status",
-                    authentication = new { integration_mode = "windows_owner", direct_connection = "unrestricted", owner_authentication = new {
-                        version = 1, mode = "windows_owner", transport = "user_host_schema1", principal = "windows_owner",
-                        assertion_required = false, project_binding_required = false, legacy_token_required = false,
-                        credential_header = "X-Githubie-Session", generation_header = "X-Githubie-Generation", operations = tools } } } };
+                else if (tool == "github_provider_capabilities") payload = new
+                {
+                    ok = true,
+                    data = new
+                    {
+                        pull_request_publish_create = scenario != "no-create",
+                        pull_request_publish_status = scenario == "string-status" ? (object)"true" : scenario != "no-status",
+                        authentication = new
+                        {
+                            integration_mode = "windows_owner",
+                            direct_connection = "unrestricted",
+                            owner_authentication = new
+                            {
+                                version = 1,
+                                mode = "windows_owner",
+                                transport = "user_host_schema1",
+                                principal = "windows_owner",
+                                assertion_required = false,
+                                project_binding_required = false,
+                                legacy_token_required = false,
+                                credential_header = "X-Githubie-Session",
+                                generation_header = "X-Githubie-Generation",
+                                operations = tools
+                            }
+                        }
+                    }
+                };
                 else
                 {
                     bool create = tool == "github_pr_publish_create";
@@ -182,14 +208,28 @@ public sealed class PublicationTransportTests
                     if (scenario == "lost") throw new HttpRequestException("response withheld");
                     if (scenario == "bare-403") return new(HttpStatusCode.Forbidden);
                     bool denied = scenario == "denied", partial = scenario == "partial";
-                    payload = new { ok = !denied && !partial, operation = create ? "pull_request_publish_create" : "pull_request_publish_status",
-                        data = new { operation_id = scenario == "wrong-id" ? "66666666-6666-4666-8666-666666666666" : OperationId,
-                            source_branch = "Feature/Exact", destination_branch = "main", source_sha = scenario == "bad-sha" ? new string('b',40) : Sha,
-                            publication_state = denied ? "not_attempted" : "created", pull_request_state = denied ? "not_attempted" : partial ? "unknown" : "already_present",
-                            pull_request_number = denied || partial ? (int?)null : 42, pull_request_url = denied || partial ? null : "https://github.com/example/repo/pull/42",
-                            pull_request_head_sha = denied || partial ? null : Sha, observed_remote_sha = denied ? null : Sha,
-                            observed_at = "2026-11-02T00:00:00Z", stage = denied ? "approval" : "pull_request", requires_reconciliation = partial },
-                        error = denied || partial ? new { code = denied ? "approval_denied" : "pull_request_result_unknown", outcome = denied ? "not_executed" : "unknown", correlation_id = "corr" } : null };
+                    payload = new
+                    {
+                        ok = !denied && !partial,
+                        operation = create ? "pull_request_publish_create" : "pull_request_publish_status",
+                        data = new
+                        {
+                            operation_id = scenario == "wrong-id" ? "66666666-6666-4666-8666-666666666666" : OperationId,
+                            source_branch = "Feature/Exact",
+                            destination_branch = "main",
+                            source_sha = scenario == "bad-sha" ? new string('b', 40) : Sha,
+                            publication_state = denied ? "not_attempted" : "created",
+                            pull_request_state = denied ? "not_attempted" : partial ? "unknown" : "already_present",
+                            pull_request_number = denied || partial ? (int?)null : 42,
+                            pull_request_url = denied || partial ? null : "https://github.com/example/repo/pull/42",
+                            pull_request_head_sha = denied || partial ? null : Sha,
+                            observed_remote_sha = denied ? null : Sha,
+                            observed_at = "2026-11-02T00:00:00Z",
+                            stage = denied ? "approval" : "pull_request",
+                            requires_reconciliation = partial
+                        },
+                        error = denied || partial ? new { code = denied ? "approval_denied" : "pull_request_result_unknown", outcome = denied ? "not_executed" : "unknown", correlation_id = "corr" } : null
+                    };
                 }
                 object[] content = scenario == "channels" && tool == "github_pr_publish_create"
                     ? [new { type = "text", text = "{}" }] : [];

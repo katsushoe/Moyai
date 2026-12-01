@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using Moyai.Application.Authentication;
@@ -190,8 +190,11 @@ public sealed class UserHostConnectionTests
                 if (tool is "bitbucket_repository_commit" or "buckettie_release_publish")
                 {
                     Mutations++;
-                    if (RejectMutation) return new(HttpStatusCode.Unauthorized) { Content = new StringContent(ExactOwnerGate
-                        ? "{\"error\":{\"code\":\"user_host_credential_invalid\",\"outcome\":\"not_executed\"}}" : "{}", Encoding.UTF8, "application/json") };
+                    if (RejectMutation) return new(HttpStatusCode.Unauthorized)
+                    {
+                        Content = new StringContent(ExactOwnerGate
+                        ? "{\"error\":{\"code\":\"user_host_credential_invalid\",\"outcome\":\"not_executed\"}}" : "{}", Encoding.UTF8, "application/json")
+                    };
                 }
                 if (request.Headers.Authorization is not null) Assertions.Add(request.Headers.Authorization.Parameter);
                 object data = tool == "bitbucket_provider_capabilities" ? new { authentication = new { integration_mode = "moyai" } } : (object)new { reflection = Credential };

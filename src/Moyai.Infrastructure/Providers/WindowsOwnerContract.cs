@@ -9,21 +9,41 @@ internal sealed class WindowsOwnerContract
     private static readonly Version MinimumVersion = new(2, 0, 1, 0);
     private static readonly Dictionary<string, string?> Operations = new(StringComparer.Ordinal)
     {
-        ["bitbucket_branch_create"] = "branch_create", ["bitbucket_branch_delete"] = "branch_delete",
-        ["bitbucket_branch_get"] = null, ["bitbucket_branch_list"] = null, ["bitbucket_fetch"] = null,
+        ["bitbucket_branch_create"] = "branch_create",
+        ["bitbucket_branch_delete"] = "branch_delete",
+        ["bitbucket_branch_get"] = null,
+        ["bitbucket_branch_list"] = null,
+        ["bitbucket_fetch"] = null,
         ["bitbucket_force_push_with_lease"] = "force_push_with_lease",
-        ["bitbucket_history_rewrite_execute"] = "history_rewrite_execute", ["bitbucket_history_rewrite_preview"] = "history_rewrite_preview",
-        ["bitbucket_pr_create"] = null, ["bitbucket_pr_diff"] = null, ["bitbucket_pr_get"] = null, ["bitbucket_pr_list"] = null,
-        ["bitbucket_pr_merge"] = "pr_merge", ["bitbucket_pull"] = null, ["bitbucket_push"] = "explicit_push",
-        ["bitbucket_repository_commit"] = "repository_commit", ["bitbucket_repository_commit_selected"] = "repository_commit_selected",
-        ["bitbucket_repository_diff"] = "repository_diff", ["bitbucket_repository_settings_get"] = "repository_settings_read",
+        ["bitbucket_history_rewrite_execute"] = "history_rewrite_execute",
+        ["bitbucket_history_rewrite_preview"] = "history_rewrite_preview",
+        ["bitbucket_pr_create"] = null,
+        ["bitbucket_pr_diff"] = null,
+        ["bitbucket_pr_get"] = null,
+        ["bitbucket_pr_list"] = null,
+        ["bitbucket_pr_merge"] = "pr_merge",
+        ["bitbucket_pull"] = null,
+        ["bitbucket_push"] = "explicit_push",
+        ["bitbucket_repository_commit"] = "repository_commit",
+        ["bitbucket_repository_commit_selected"] = "repository_commit_selected",
+        ["bitbucket_repository_diff"] = "repository_diff",
+        ["bitbucket_repository_settings_get"] = "repository_settings_read",
         ["bitbucket_repository_settings_update"] = "repository_settings_update",
-        ["bitbucket_repository_stash_apply"] = "repository_stash_apply", ["bitbucket_repository_stash_drop"] = "repository_stash_drop",
-        ["bitbucket_repository_stash_list"] = "repository_stash_list", ["bitbucket_repository_stash_push"] = "repository_stash_push",
-        ["bitbucket_repository_status"] = null, ["bitbucket_tag_create"] = null, ["bitbucket_tag_delete"] = "tag_delete",
-        ["bitbucket_tag_get"] = null, ["bitbucket_tag_list"] = null, ["bitbucket_tag_push"] = "tag_push",
-        ["buckettie_branch_switch"] = "branch_switch", ["buckettie_release_create"] = "release_create",
-        ["buckettie_release_get"] = "release_get", ["buckettie_release_publish"] = "release_publish", ["buckettie_release_withdraw"] = "release_withdraw",
+        ["bitbucket_repository_stash_apply"] = "repository_stash_apply",
+        ["bitbucket_repository_stash_drop"] = "repository_stash_drop",
+        ["bitbucket_repository_stash_list"] = "repository_stash_list",
+        ["bitbucket_repository_stash_push"] = "repository_stash_push",
+        ["bitbucket_repository_status"] = null,
+        ["bitbucket_tag_create"] = null,
+        ["bitbucket_tag_delete"] = "tag_delete",
+        ["bitbucket_tag_get"] = null,
+        ["bitbucket_tag_list"] = null,
+        ["bitbucket_tag_push"] = "tag_push",
+        ["buckettie_branch_switch"] = "branch_switch",
+        ["buckettie_release_create"] = "release_create",
+        ["buckettie_release_get"] = "release_get",
+        ["buckettie_release_publish"] = "release_publish",
+        ["buckettie_release_withdraw"] = "release_withdraw",
     };
     private static readonly HashSet<string> Reads = new(StringComparer.Ordinal)
     {
@@ -74,7 +94,8 @@ internal sealed class WindowsOwnerContract
             return new(data.Clone(), tools);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException
-            or FormatException or UserHostConnectionException) { throw Missing(); }
+            or FormatException or UserHostConnectionException)
+        { throw Missing(); }
     }
 
     internal void Require(string tool)

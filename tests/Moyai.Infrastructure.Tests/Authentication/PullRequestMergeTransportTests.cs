@@ -110,8 +110,10 @@ public sealed class PullRequestMergeTransportTests
 
     private static McpRepositoryProviderOptions Options(bool owner) => owner ? new("githubie", null, "github")
     {
-        AuthenticationMode = "windows_owner", ConnectionMode = "githubie_user_host_v1",
-        RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"), RuntimeSha256 = new string('A', 64),
+        AuthenticationMode = "windows_owner",
+        ConnectionMode = "githubie_user_host_v1",
+        RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"),
+        RuntimeSha256 = new string('A', 64),
         ConnectionResolver = (_, _) => new UserHostConnection(new Uri("http://127.0.0.1:54321/mcp"), Credential, Generation)
     } : new("githubie", new Uri("http://127.0.0.1:54321/mcp"), "github");
 
@@ -186,14 +188,33 @@ public sealed class PullRequestMergeTransportTests
                 string tool = parameters.GetProperty("name").GetString()!;
                 object payload;
                 if (tool == "get_version") payload = new { ok = true, data = "2.1.1.0" };
-                else if (tool == "github_provider_capabilities") payload = new { ok = true, data = new
+                else if (tool == "github_provider_capabilities") payload = new
                 {
-                    pr_get = true, pr_merge = scenario != "unsupported",
-                    authentication = new { integration_mode = "windows_owner", direct_connection = "unrestricted",
-                        owner_authentication = new { version = 1, mode = "windows_owner", transport = "user_host_schema1", principal = "windows_owner",
-                            assertion_required = false, project_binding_required = false, legacy_token_required = false,
-                            credential_header = "X-Githubie-Session", generation_header = "X-Githubie-Generation", operations = ToolNames().Where(n => n.StartsWith("github_pr_", StringComparison.Ordinal)).ToArray() } }
-                } };
+                    ok = true,
+                    data = new
+                    {
+                        pr_get = true,
+                        pr_merge = scenario != "unsupported",
+                        authentication = new
+                        {
+                            integration_mode = "windows_owner",
+                            direct_connection = "unrestricted",
+                            owner_authentication = new
+                            {
+                                version = 1,
+                                mode = "windows_owner",
+                                transport = "user_host_schema1",
+                                principal = "windows_owner",
+                                assertion_required = false,
+                                project_binding_required = false,
+                                legacy_token_required = false,
+                                credential_header = "X-Githubie-Session",
+                                generation_header = "X-Githubie-Generation",
+                                operations = ToolNames().Where(n => n.StartsWith("github_pr_", StringComparison.Ordinal)).ToArray()
+                            }
+                        }
+                    }
+                };
                 else
                 {
                     Assert.True(tool is "github_pr_get" or "github_pr_merge");
@@ -220,11 +241,21 @@ public sealed class PullRequestMergeTransportTests
                         : scenario == "malformed-success" && merge ? new { ok = true, data = new { } }
                         : merge && scenario is "policy" or "pending" or "untyped-failure"
                         ? new { ok = false, error = new { code = "pull_request_blocked", outcome = scenario == "pending" ? "pending" : scenario == "policy" ? "not_executed" : null, correlation_id = "merge-correlation", retryable = true } }
-                        : new { ok = true, data = new { number = scenario == "wrong-id" ? 43 : 42, state,
-                            source = "feature", destination = merge && scenario == "wrong-final-route" ? "other" : "main",
-                            source_commit_sha = scenario == "missing-source" ? null : scenario == "source-mismatch" || merge && scenario == "wrong-final-source" ? new string('b', 40) : Source,
-                            merge_commit_sha = state == "merged" ? Merged : null, draft = scenario == "draft-missing" ? (bool?)null : scenario == "draft",
-                            url = "https://github.com/example/repo/pull/42" } };
+                        : new
+                        {
+                            ok = true,
+                            data = new
+                            {
+                                number = scenario == "wrong-id" ? 43 : 42,
+                                state,
+                                source = "feature",
+                                destination = merge && scenario == "wrong-final-route" ? "other" : "main",
+                                source_commit_sha = scenario == "missing-source" ? null : scenario == "source-mismatch" || merge && scenario == "wrong-final-source" ? new string('b', 40) : Source,
+                                merge_commit_sha = state == "merged" ? Merged : null,
+                                draft = scenario == "draft-missing" ? (bool?)null : scenario == "draft",
+                                url = "https://github.com/example/repo/pull/42"
+                            }
+                        };
                 }
                 object[] content = scenario == "conflicting-channels" && tool == "github_pr_merge"
                     ? [new { type = "text", text = "{\"ok\":false,\"error\":{\"code\":\"pull_request_blocked\",\"outcome\":\"not_executed\"}}" }] : [];
@@ -242,8 +273,12 @@ public sealed class PullRequestMergeTransportTests
             string token = Assert.IsType<string>(request.Headers.Authorization?.Parameter);
             string encoded = token.Split('.')[1].Replace('-', '+').Replace('_', '/');
             using JsonDocument claims = JsonDocument.Parse(Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '=')));
-            var context = fixture!.Context with { Tool = tool, OperationId = claims.RootElement.GetProperty("operation_id").GetString()!,
-                Scopes = [tool == "github_pr_get" ? "repository.read" : "provider.githubie.pull_request.merge"] };
+            var context = fixture!.Context with
+            {
+                Tool = tool,
+                OperationId = claims.RootElement.GetProperty("operation_id").GetString()!,
+                Scopes = [tool == "github_pr_get" ? "repository.read" : "provider.githubie.pull_request.merge"]
+            };
             await fixture.Validator(context).ValidateAsync(token, context, cancellationToken);
         }
     }

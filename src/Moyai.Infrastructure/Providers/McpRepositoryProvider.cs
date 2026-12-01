@@ -116,8 +116,13 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
                 && await IsRemoteResolutionSupportedAsync(request, cancellationToken).ConfigureAwait(false);
             if (publication)
             {
-                RepositoryProviderResult capabilities = await ExecuteOnceAsync(request with { Operation = RepositoryOperation.ProviderCapabilities,
-                    Publication = null, PublicationOperationId = null, OperationId = Guid.NewGuid().ToString("N") }, cancellationToken).ConfigureAwait(false);
+                RepositoryProviderResult capabilities = await ExecuteOnceAsync(request with
+                {
+                    Operation = RepositoryOperation.ProviderCapabilities,
+                    Publication = null,
+                    PublicationOperationId = null,
+                    OperationId = Guid.NewGuid().ToString("N")
+                }, cancellationToken).ConfigureAwait(false);
                 if (!capabilities.Ok) return capabilities with { Operation = request.Operation.ContractName(), ResultUnknown = false };
                 if (!SupportsPublication(capabilities.Output, request.Operation))
                     return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Explicit publication capabilities required.");
@@ -152,16 +157,24 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
             }
             if (prState)
             {
-                RepositoryProviderResult capabilities = await ExecuteAsync(request with { Operation = RepositoryOperation.ProviderCapabilities,
-                    PullRequestRead = null, PullRequestMerge = null, OperationId = Guid.NewGuid().ToString("N") }, cancellationToken).ConfigureAwait(false);
+                RepositoryProviderResult capabilities = await ExecuteAsync(request with
+                {
+                    Operation = RepositoryOperation.ProviderCapabilities,
+                    PullRequestRead = null,
+                    PullRequestMerge = null,
+                    OperationId = Guid.NewGuid().ToString("N")
+                }, cancellationToken).ConfigureAwait(false);
                 if (!capabilities.Ok) return capabilities with { Operation = request.Operation.ContractName() };
                 if (!RepositoryProviderContract.SupportsPullRequestState(capabilities.Output, request.PullRequestMerge is not null))
                     return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Explicit PR state capabilities are required.");
             }
             if (protection)
             {
-                RepositoryProviderResult capabilities = await ExecuteAsync(request with { Operation = RepositoryOperation.ProviderCapabilities,
-                    OperationId = Guid.NewGuid().ToString("N") }, cancellationToken).ConfigureAwait(false);
+                RepositoryProviderResult capabilities = await ExecuteAsync(request with
+                {
+                    Operation = RepositoryOperation.ProviderCapabilities,
+                    OperationId = Guid.NewGuid().ToString("N")
+                }, cancellationToken).ConfigureAwait(false);
                 if (!capabilities.Ok) return capabilities with { Operation = request.Operation.ContractName() };
                 if (!RepositoryProviderContract.SupportsBranchProtection(capabilities.Output, request.Operation))
                     return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Explicit hosting protection capability is required.");
