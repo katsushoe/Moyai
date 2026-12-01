@@ -69,14 +69,23 @@ public sealed class RestartAgreementTests
             Directory.CreateDirectory(_directory);
             Data = new JsonObject
             {
-                ["operation"] = "owner_restart_read_only", ["case_id"] = RestartAgreement.CaseId,
-                ["counterpart_message_id"] = new string('a', 32), ["profile_id"] = new string('b', 64),
-                ["consumer_manifest_sha256"] = new string('a', 64), ["consumer_console_sha256"] = new string('b', 64),
-                ["consumer_manifest_files_count"] = 2, ["consumer_console_name"] = "candidate.exe",
-                ["consumer_root"] = _directory, ["consumer_manifest"] = Path, ["consumer_profile"] = _directory,
+                ["operation"] = "owner_restart_read_only",
+                ["case_id"] = RestartAgreement.CaseId,
+                ["counterpart_message_id"] = new string('a', 32),
+                ["profile_id"] = new string('b', 64),
+                ["consumer_manifest_sha256"] = new string('a', 64),
+                ["consumer_console_sha256"] = new string('b', 64),
+                ["consumer_manifest_files_count"] = 2,
+                ["consumer_console_name"] = "candidate.exe",
+                ["consumer_root"] = _directory,
+                ["consumer_manifest"] = Path,
+                ["consumer_profile"] = _directory,
                 ["consumer_runtime_version"] = "8.0.31",
-                ["provider_ready"] = Path, ["phase_a_lifecycle"] = Path, ["project_uuid"] = Guid.NewGuid().ToString(),
-                ["repository_id"] = "fixture", ["starts_at_utc"] = Now.AddMinutes(-1).ToString("O"),
+                ["provider_ready"] = Path,
+                ["phase_a_lifecycle"] = Path,
+                ["project_uuid"] = Guid.NewGuid().ToString(),
+                ["repository_id"] = "fixture",
+                ["starts_at_utc"] = Now.AddMinutes(-1).ToString("O"),
                 ["expires_at_utc"] = Now.AddMinutes(10).ToString("O")
             };
             Save();

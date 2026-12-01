@@ -154,8 +154,11 @@ public sealed class WindowsOwnerAuthenticationTests
     {
         using var handler = new WireHandler { Failure = "disconnect" };
         int resolutions = 0;
-        var options = Options() with { ConnectionResolver = (_, _) =>
-        { resolutions++; return new UserHostConnection(Endpoint, Credential, "generation"); } };
+        var options = Options() with
+        {
+            ConnectionResolver = (_, _) =>
+        { resolutions++; return new UserHostConnection(Endpoint, Credential, "generation"); }
+        };
         RepositoryProviderResult result = await new McpRepositoryProvider(options, new Factory(handler)).ExecuteAsync(Request(operation));
         Assert.Equal(expected, resolutions);
         Assert.Equal(unknown, result.ResultUnknown);
@@ -179,7 +182,9 @@ public sealed class WindowsOwnerAuthenticationTests
 
     private static McpRepositoryProviderOptions Options() => new("buckettie", null, "bitbucket")
     {
-        AuthenticationMode = "windows_owner", ConnectionMode = "buckettie_user_host_v1", RuntimeDirectory = Path.GetFullPath("owner-fixture-runtime"),
+        AuthenticationMode = "windows_owner",
+        ConnectionMode = "buckettie_user_host_v1",
+        RuntimeDirectory = Path.GetFullPath("owner-fixture-runtime"),
         ConnectionResolver = (_, _) => new UserHostConnection(Endpoint, Credential, "generation"),
     };
     private static RepositoryProviderRequest Request(RepositoryOperation operation) => new("OwnerFixture", "fixture", "https://bitbucket.org/example/repo.git", null,

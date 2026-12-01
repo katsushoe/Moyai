@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Text.Json;
 using Moyai.Configuration;
 
@@ -33,33 +33,33 @@ public sealed partial class UserHostControlService(IHostApplicationLifetime life
 
     private async Task HandleAsync(NamedPipeServerStream pipe, CancellationToken cancellationToken)
     {
-            using var reader = new StreamReader(pipe, leaveOpen: true);
-            await using var writer = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
-            string? line = await reader.ReadLineAsync(cancellationToken);
-            HostControlRequest? request;
-            try { request = line is null ? null : JsonSerializer.Deserialize<HostControlRequest>(line); }
-            catch (JsonException exception)
-            {
-                LogMalformedRequest(logger, exception);
-                await writer.WriteLineAsync(JsonSerializer.Serialize(new HostControlResponse(false, "error", Environment.ProcessId, serverUrl, "invalid_request")));
-                _ = await reader.ReadLineAsync(cancellationToken);
-                return;
-            }
-            HostControlResponse response = request?.Command switch
-            {
-                "status" => new(true, "running", Environment.ProcessId, serverUrl, Configuration: configuration?.Read(), HostStartedAtUtc: _hostStartedAt),
-                "stop" => new(true, "stopping", Environment.ProcessId, serverUrl),
-                _ => new(false, "error", Environment.ProcessId, serverUrl, "unsupported_command"),
-            };
-            try
-            {
-                await writer.WriteLineAsync(JsonSerializer.Serialize(response));
-                _ = await reader.ReadLineAsync(cancellationToken);
-            }
-            finally
-            {
-                if (request?.Command == "stop") lifetime.StopApplication();
-            }
+        using var reader = new StreamReader(pipe, leaveOpen: true);
+        await using var writer = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
+        string? line = await reader.ReadLineAsync(cancellationToken);
+        HostControlRequest? request;
+        try { request = line is null ? null : JsonSerializer.Deserialize<HostControlRequest>(line); }
+        catch (JsonException exception)
+        {
+            LogMalformedRequest(logger, exception);
+            await writer.WriteLineAsync(JsonSerializer.Serialize(new HostControlResponse(false, "error", Environment.ProcessId, serverUrl, "invalid_request")));
+            _ = await reader.ReadLineAsync(cancellationToken);
+            return;
+        }
+        HostControlResponse response = request?.Command switch
+        {
+            "status" => new(true, "running", Environment.ProcessId, serverUrl, Configuration: configuration?.Read(), HostStartedAtUtc: _hostStartedAt),
+            "stop" => new(true, "stopping", Environment.ProcessId, serverUrl),
+            _ => new(false, "error", Environment.ProcessId, serverUrl, "unsupported_command"),
+        };
+        try
+        {
+            await writer.WriteLineAsync(JsonSerializer.Serialize(response));
+            _ = await reader.ReadLineAsync(cancellationToken);
+        }
+        finally
+        {
+            if (request?.Command == "stop") lifetime.StopApplication();
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "[HostControl] Control client disconnected.")]

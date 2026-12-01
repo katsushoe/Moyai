@@ -60,42 +60,42 @@ public sealed record PullRequestPublicationResult(
                     && Optional(value, "source_sha") == "";
                 if (!unavailableStatusData)
                 {
-                string source = Required(value, "source_branch"), destination = Required(value, "destination_branch");
-                string sha = Required(value, "source_sha");
-                var check = new PullRequestPublicationInput(source, destination, sha, "validation", id, false);
-                check.Validate();
-                if (Guid.Parse(id) != Guid.Parse(context.OperationId)
-                    || context.SourceBranch is not null && context.SourceBranch != source
-                    || context.DestinationBranch is not null && context.DestinationBranch != destination
-                    || context.ExpectedSourceSha is not null && !string.Equals(context.ExpectedSourceSha, sha, StringComparison.OrdinalIgnoreCase))
-                    throw new JsonException();
-                string publication = Required(value, "publication_state"), pr = Required(value, "pull_request_state");
-                if (!State(publication) || !State(pr)) throw new JsonException();
-                reconcile |= publication == "unknown" || pr == "unknown";
-                if (value.GetProperty("requires_reconciliation").GetBoolean() != (publication == "unknown" || pr == "unknown"))
-                    throw new JsonException();
-                foreach (string key in new[] { "pull_request_head_sha", "observed_remote_sha" })
-                    if (value.TryGetProperty(key, out JsonElement hash) && hash.ValueKind != JsonValueKind.Null
-                        && !PullRequestPublicationInput.IsSha(hash.GetString())) throw new JsonException();
-                string stage = Required(value, "stage");
-                if (stage.Length > 64 || stage.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_')) throw new JsonException();
-                if (value.TryGetProperty("observed_at", out JsonElement observed) && observed.ValueKind != JsonValueKind.Null)
-                    _ = observed.GetDateTimeOffset();
-                long? number = value.TryGetProperty("pull_request_number", out JsonElement n) && n.ValueKind != JsonValueKind.Null ? n.GetInt64() : null;
-                if (number is <= 0 or > int.MaxValue) throw new JsonException();
-                if (value.TryGetProperty("pull_request_url", out JsonElement url) && url.ValueKind != JsonValueKind.Null
-                    && (!Uri.TryCreate(url.GetString(), UriKind.Absolute, out Uri? uri) || uri.Scheme != "https"
-                        || uri.Host != "github.com" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0))
-                    throw new JsonException();
-                if (ok && (publication is not ("created" or "already_present") || pr is not ("created" or "already_present")
-                    || number is null || reconcile || Optional(value, "pull_request_url") is null
-                    || !string.Equals(Optional(value, "pull_request_head_sha"), sha, StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(Optional(value, "observed_remote_sha"), sha, StringComparison.OrdinalIgnoreCase))) throw new JsonException();
-                string[] keys = ["operation_id", "source_branch", "destination_branch", "source_sha", "publication_state",
+                    string source = Required(value, "source_branch"), destination = Required(value, "destination_branch");
+                    string sha = Required(value, "source_sha");
+                    var check = new PullRequestPublicationInput(source, destination, sha, "validation", id, false);
+                    check.Validate();
+                    if (Guid.Parse(id) != Guid.Parse(context.OperationId)
+                        || context.SourceBranch is not null && context.SourceBranch != source
+                        || context.DestinationBranch is not null && context.DestinationBranch != destination
+                        || context.ExpectedSourceSha is not null && !string.Equals(context.ExpectedSourceSha, sha, StringComparison.OrdinalIgnoreCase))
+                        throw new JsonException();
+                    string publication = Required(value, "publication_state"), pr = Required(value, "pull_request_state");
+                    if (!State(publication) || !State(pr)) throw new JsonException();
+                    reconcile |= publication == "unknown" || pr == "unknown";
+                    if (value.GetProperty("requires_reconciliation").GetBoolean() != (publication == "unknown" || pr == "unknown"))
+                        throw new JsonException();
+                    foreach (string key in new[] { "pull_request_head_sha", "observed_remote_sha" })
+                        if (value.TryGetProperty(key, out JsonElement hash) && hash.ValueKind != JsonValueKind.Null
+                            && !PullRequestPublicationInput.IsSha(hash.GetString())) throw new JsonException();
+                    string stage = Required(value, "stage");
+                    if (stage.Length > 64 || stage.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_')) throw new JsonException();
+                    if (value.TryGetProperty("observed_at", out JsonElement observed) && observed.ValueKind != JsonValueKind.Null)
+                        _ = observed.GetDateTimeOffset();
+                    long? number = value.TryGetProperty("pull_request_number", out JsonElement n) && n.ValueKind != JsonValueKind.Null ? n.GetInt64() : null;
+                    if (number is <= 0 or > int.MaxValue) throw new JsonException();
+                    if (value.TryGetProperty("pull_request_url", out JsonElement url) && url.ValueKind != JsonValueKind.Null
+                        && (!Uri.TryCreate(url.GetString(), UriKind.Absolute, out Uri? uri) || uri.Scheme != "https"
+                            || uri.Host != "github.com" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0))
+                        throw new JsonException();
+                    if (ok && (publication is not ("created" or "already_present") || pr is not ("created" or "already_present")
+                        || number is null || reconcile || Optional(value, "pull_request_url") is null
+                        || !string.Equals(Optional(value, "pull_request_head_sha"), sha, StringComparison.OrdinalIgnoreCase)
+                        || !string.Equals(Optional(value, "observed_remote_sha"), sha, StringComparison.OrdinalIgnoreCase))) throw new JsonException();
+                    string[] keys = ["operation_id", "source_branch", "destination_branch", "source_sha", "publication_state",
                     "pull_request_state", "pull_request_number", "pull_request_url", "pull_request_head_sha", "observed_remote_sha",
                     "observed_at", "stage", "requires_reconciliation"];
-                data = JsonSerializer.SerializeToElement(keys.Where(key => value.TryGetProperty(key, out _))
-                    .ToDictionary(key => key, key => value.GetProperty(key).Clone(), StringComparer.Ordinal));
+                    data = JsonSerializer.SerializeToElement(keys.Where(key => value.TryGetProperty(key, out _))
+                        .ToDictionary(key => key, key => value.GetProperty(key).Clone(), StringComparer.Ordinal));
                 }
             }
             if (ok && data is null) throw new JsonException();

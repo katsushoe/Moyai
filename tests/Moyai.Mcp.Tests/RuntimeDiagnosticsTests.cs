@@ -1,15 +1,15 @@
-﻿using System.Text.Json;
-using Moyai.Application.Authentication;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Resources;
+using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Server;
-using Moyai.Mcp.Tools;
+using Moyai.Application.Authentication;
 using Moyai.Application.Projects;
 using Moyai.Configuration;
 using Moyai.Domain.Events;
 using Moyai.Domain.Projects;
+using Moyai.Mcp.Tools;
 using Moyai.Tray;
 
 namespace Moyai.Mcp.Tests;
@@ -75,8 +75,10 @@ public sealed class RuntimeDiagnosticsTests : IDisposable
     {
         ProviderSettings owner = new("githubie", null, "github", true)
         {
-            AuthenticationMode = "windows_owner", ConnectionMode = "githubie_user_host_v1",
-            RuntimeExecutable = Path.Combine(_directory, "Githubie.Server.exe"), RuntimeSha256 = new string('B', 64)
+            AuthenticationMode = "windows_owner",
+            ConnectionMode = "githubie_user_host_v1",
+            RuntimeExecutable = Path.Combine(_directory, "Githubie.Server.exe"),
+            RuntimeSha256 = new string('B', 64)
         };
         var (settings, snapshot, path) = Load(owner);
         var signing = new SigningProbe();

@@ -60,13 +60,22 @@ public sealed class RestartReadyValidatorTests
         string runtime = Path.GetFullPath(Path.GetTempPath());
         return new JsonObject
         {
-            ["ready"] = true, ["provider_started"] = true, ["status"] = "owner_restart_phase_a",
-            ["provider_id"] = "buckettie", ["authentication_mode"] = "windows_owner", ["owner_protocol_version"] = 1,
-            ["project_uuid"] = Project.ToString(), ["repository_id"] = "fixture", ["version"] = "2.0.1.0",
-            ["runtime"] = runtime, ["profile_id"] = BuckettieUserHostResolver.ProfileId(runtime),
-            ["consumer_manifest_sha256"] = Pins.ManifestSha256, ["consumer_console_sha256"] = Pins.ConsoleSha256,
+            ["ready"] = true,
+            ["provider_started"] = true,
+            ["status"] = "owner_restart_phase_a",
+            ["provider_id"] = "buckettie",
+            ["authentication_mode"] = "windows_owner",
+            ["owner_protocol_version"] = 1,
+            ["project_uuid"] = Project.ToString(),
+            ["repository_id"] = "fixture",
+            ["version"] = "2.0.1.0",
+            ["runtime"] = runtime,
+            ["profile_id"] = BuckettieUserHostResolver.ProfileId(runtime),
+            ["consumer_manifest_sha256"] = Pins.ManifestSha256,
+            ["consumer_console_sha256"] = Pins.ConsoleSha256,
             ["consumer_manifest_files_matched"] = Pins.FileCount,
-            ["ready_at_utc"] = Now.AddSeconds(-1).ToString("O"), ["expires_at_utc"] = Now.AddMinutes(10).ToString("O"),
+            ["ready_at_utc"] = Now.AddSeconds(-1).ToString("O"),
+            ["expires_at_utc"] = Now.AddMinutes(10).ToString("O"),
             ["generation"] = new JsonObject { ["process_id"] = 321, ["process_start_utc_ticks"] = 123456 }
         };
     }

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -80,7 +80,8 @@ public sealed class UserHostDiscoveryTests
         var factory = new RejectingHttpFactory();
         var options = new McpRepositoryProviderOptions("buckettie", null, "bitbucket")
         {
-            ConnectionMode = "buckettie_user_host_v1", RuntimeDirectory = fixture.Directory
+            ConnectionMode = "buckettie_user_host_v1",
+            RuntimeDirectory = fixture.Directory
         };
         var provider = new McpRepositoryProvider(options, factory);
         var request = new RepositoryProviderRequest("Fixture", "fixture", "https://bitbucket.org/example/repo.git",
@@ -179,8 +180,12 @@ public sealed class UserHostDiscoveryTests
             using Process process = Process.GetCurrentProcess();
             Record = new()
             {
-                ["schema_version"] = 1, ["provider_id"] = "buckettie", ["profile_id"] = BuckettieUserHostResolver.ProfileId(Directory),
-                ["owner_sid"] = owner.Value, ["session_id"] = process.SessionId, ["process_id"] = process.Id,
+                ["schema_version"] = 1,
+                ["provider_id"] = "buckettie",
+                ["profile_id"] = BuckettieUserHostResolver.ProfileId(Directory),
+                ["owner_sid"] = owner.Value,
+                ["session_id"] = process.SessionId,
+                ["process_id"] = process.Id,
                 ["process_start_utc_ticks"] = process.StartTime.ToUniversalTime().Ticks,
                 ["endpoint"] = "http://127.0.0.1:54321/mcp",
             };

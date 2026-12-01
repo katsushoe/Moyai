@@ -1,4 +1,4 @@
-namespace Moyai.Application.Providers;
+﻿namespace Moyai.Application.Providers;
 
 /// <summary>Provider既定経路へ依存しないPR作成入力です。</summary>
 public sealed record PullRequestInput(string SourceBranch, string DestinationBranch, string Title, string Description, bool Draft)

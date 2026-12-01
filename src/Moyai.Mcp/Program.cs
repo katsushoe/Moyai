@@ -75,8 +75,12 @@ static async Task<int> RunAsync(string[] arguments)
                 ? (version, token) => new CngKeyEncryptionProvider(auth.KeyNamespace, version).IsAvailableAsync(token) : null));
         builder.Services.AddSingleton(services => new HostDiagnosticsService(settings, configurationSnapshot,
             services.GetRequiredService<ISigningReadiness>(),
-            new SqliteProjectRepository(options with { ConnectionString = new SqliteConnectionStringBuilder(options.ConnectionString)
-                { Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 2 }.ToString(), BusyTimeoutMilliseconds = 2000 }), TimeProvider.System));
+            new SqliteProjectRepository(options with
+            {
+                ConnectionString = new SqliteConnectionStringBuilder(options.ConnectionString)
+                { Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 2 }.ToString(),
+                BusyTimeoutMilliseconds = 2000
+            }), TimeProvider.System));
         IKeyEncryptionKeyProvider? protector = null;
         SqliteSigningKeyRing? signingKeys = null;
         if (auth.Issuer.Length != 0)

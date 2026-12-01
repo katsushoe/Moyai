@@ -13,14 +13,27 @@ public sealed class PublicationValidationTests
     [InlineData("publication_status_failed", "unknown", true)]
     public void StatusUnavailableRecordPreservesTypedErrorWithoutInventingSource(string code, string outcome, bool reconcile)
     {
-        string json=JsonSerializer.Serialize(new {ok=false,operation="pull_request_publish_status",
-            data=new {operation_id=Id,source_branch="",destination_branch="",source_sha="",
-                publication_state="not_attempted",pull_request_state="not_attempted",stage="validation",requires_reconciliation=false},
-            error=new {code,outcome}});
-        var result=PullRequestPublicationResult.Parse("Display","githubie",RepositoryOperation.PullRequestPublishStatus,
-            new(Id,null,null,null),new(false,"pull_request_publish_status",json,code,json,outcome=="unknown"));
-        Assert.Equal(code,result.Error!.Code);
-        Assert.Equal(reconcile,result.RequiresReconciliation);
+        string json = JsonSerializer.Serialize(new
+        {
+            ok = false,
+            operation = "pull_request_publish_status",
+            data = new
+            {
+                operation_id = Id,
+                source_branch = "",
+                destination_branch = "",
+                source_sha = "",
+                publication_state = "not_attempted",
+                pull_request_state = "not_attempted",
+                stage = "validation",
+                requires_reconciliation = false
+            },
+            error = new { code, outcome }
+        });
+        var result = PullRequestPublicationResult.Parse("Display", "githubie", RepositoryOperation.PullRequestPublishStatus,
+            new(Id, null, null, null), new(false, "pull_request_publish_status", json, code, json, outcome == "unknown"));
+        Assert.Equal(code, result.Error!.Code);
+        Assert.Equal(reconcile, result.RequiresReconciliation);
         Assert.False(result.ProviderDataAvailable);
         Assert.Null(result.Data);
         Assert.Null(result.RequestContext.SourceBranch);
@@ -48,9 +61,9 @@ public sealed class PublicationValidationTests
     [Fact]
     public void InputDocumentedTextBoundsAcceptsMaximumAndRefusesOverflow()
     {
-        new PullRequestPublicationInput("Feature/Exact", "main", Sha, new string('x',256), Id, false, new string('x',65536)).Validate();
-        Assert.Throws<ArgumentException>(() => new PullRequestPublicationInput("feature", "main", Sha, new string('x',257), Id, false).Validate());
-        Assert.Throws<ArgumentException>(() => new PullRequestPublicationInput("feature", "main", Sha, "title", Id, false, new string('x',65537)).Validate());
+        new PullRequestPublicationInput("Feature/Exact", "main", Sha, new string('x', 256), Id, false, new string('x', 65536)).Validate();
+        Assert.Throws<ArgumentException>(() => new PullRequestPublicationInput("feature", "main", Sha, new string('x', 257), Id, false).Validate());
+        Assert.Throws<ArgumentException>(() => new PullRequestPublicationInput("feature", "main", Sha, "title", Id, false, new string('x', 65537)).Validate());
         Assert.Throws<ArgumentException>(() => new PullRequestPublicationInput("main", "main", Sha, "title", Id, false).Validate());
     }
 
@@ -77,15 +90,28 @@ public sealed class PublicationValidationTests
     [InlineData("created", "unknown")]
     public void ResultInvalidOrInconsistentPartialPayloadRequiresStatus(string publication, string pr)
     {
-        string json = JsonSerializer.Serialize(new { ok=false, operation="pull_request_publish_create",
-            data=new { operation_id=Id,source_branch="feature",destination_branch="main",source_sha=Sha,
-                publication_state=publication,pull_request_state=pr,requires_reconciliation=false,stage="pr" },
-            error=new {code="publication_failed",outcome="failed"} });
-        var parsed = PullRequestPublicationResult.Parse("Display","githubie",RepositoryOperation.PullRequestPublishCreate,
-            new(Id,"feature","main",Sha),new(false,"pull_request_publish_create",json,"publication_failed",json));
+        string json = JsonSerializer.Serialize(new
+        {
+            ok = false,
+            operation = "pull_request_publish_create",
+            data = new
+            {
+                operation_id = Id,
+                source_branch = "feature",
+                destination_branch = "main",
+                source_sha = Sha,
+                publication_state = publication,
+                pull_request_state = pr,
+                requires_reconciliation = false,
+                stage = "pr"
+            },
+            error = new { code = "publication_failed", outcome = "failed" }
+        });
+        var parsed = PullRequestPublicationResult.Parse("Display", "githubie", RepositoryOperation.PullRequestPublishCreate,
+            new(Id, "feature", "main", Sha), new(false, "pull_request_publish_create", json, "publication_failed", json));
         Assert.True(parsed.RequiresReconciliation);
         Assert.False(parsed.ProviderDataAvailable);
-        Assert.Equal("unknown",parsed.Error!.Outcome);
+        Assert.Equal("unknown", parsed.Error!.Outcome);
     }
 }
 

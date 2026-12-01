@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Moyai.Cli;
 
 namespace Moyai.Mcp.Tests;

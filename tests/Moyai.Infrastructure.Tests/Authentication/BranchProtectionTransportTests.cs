@@ -127,8 +127,11 @@ public sealed class BranchProtectionTransportTests
         });
         var options = owner ? new McpRepositoryProviderOptions("githubie", null, "github")
         {
-            AuthenticationMode = "windows_owner", ConnectionMode = "githubie_user_host_v1", RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"),
-            RuntimeSha256 = new string('A', 64), ConnectionResolver = (_, _) => new UserHostConnection(new Uri("http://127.0.0.1:54321/mcp"), Credential, Generation)
+            AuthenticationMode = "windows_owner",
+            ConnectionMode = "githubie_user_host_v1",
+            RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"),
+            RuntimeSha256 = new string('A', 64),
+            ConnectionResolver = (_, _) => new UserHostConnection(new Uri("http://127.0.0.1:54321/mcp"), Credential, Generation)
         } : new McpRepositoryProviderOptions("githubie", new Uri("http://127.0.0.1:54321/mcp"), "github");
         var provider = new McpRepositoryProvider(options, new Factory(wire), owner ? null : fixture.Issuer, owner ? null : capability);
         var request = new RepositoryProviderRequest("display", "source", "https://github.com/example/repo.git", null, operation, null, null,
@@ -172,16 +175,33 @@ public sealed class BranchProtectionTransportTests
                 string tool = root.GetProperty("params").GetProperty("name").GetString()!;
                 object payload;
                 if (tool == "get_version") payload = new { ok = true, data = "2.1.2.0" };
-                else if (tool is "github_provider_capabilities" or "bitbucket_provider_capabilities") payload = new { ok = true, data = new
+                else if (tool is "github_provider_capabilities" or "bitbucket_provider_capabilities") payload = new
                 {
-                    branch_protection_read = true, branch_protection_write = scenario != "missing-capability",
-                    authentication = new { integration_mode = "windows_owner", direct_connection = "unrestricted", owner_authentication = new
+                    ok = true,
+                    data = new
                     {
-                        version = 1, mode = "windows_owner", transport = "user_host_schema1", principal = "windows_owner", assertion_required = false,
-                        project_binding_required = false, legacy_token_required = false, credential_header = "X-Githubie-Session", generation_header = "X-Githubie-Generation",
-                        operations = Tools.Where(name => name.StartsWith("github_branch_", StringComparison.Ordinal)).ToArray()
-                    } }
-                } };
+                        branch_protection_read = true,
+                        branch_protection_write = scenario != "missing-capability",
+                        authentication = new
+                        {
+                            integration_mode = "windows_owner",
+                            direct_connection = "unrestricted",
+                            owner_authentication = new
+                            {
+                                version = 1,
+                                mode = "windows_owner",
+                                transport = "user_host_schema1",
+                                principal = "windows_owner",
+                                assertion_required = false,
+                                project_binding_required = false,
+                                legacy_token_required = false,
+                                credential_header = "X-Githubie-Session",
+                                generation_header = "X-Githubie-Generation",
+                                operations = Tools.Where(name => name.StartsWith("github_branch_", StringComparison.Ordinal)).ToArray()
+                            }
+                        }
+                    }
+                };
                 else
                 {
                     Calls++;
@@ -201,8 +221,17 @@ public sealed class BranchProtectionTransportTests
                     bool delete = tool.EndsWith("_delete", StringComparison.Ordinal);
                     payload = scenario == "network-error" ? new { ok = false, error = new { code = "network_error", outcome = "failed" } }
                         : scenario == "access-denied" ? new { ok = false, error = new { code = "branch_protection_access_denied", outcome = "not_executed", suggested_action = "verify_permissions", message = "private-do-not-return" } }
-                        : (object)new { ok = true, data = new { branch = scenario == "wrong-branch" ? "other" : "main", can_update = get,
-                            changed = scenario != "noop", policy = delete ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(BranchProtectionContractTests.Policy) } };
+                        : (object)new
+                        {
+                            ok = true,
+                            data = new
+                            {
+                                branch = scenario == "wrong-branch" ? "other" : "main",
+                                can_update = get,
+                                changed = scenario != "noop",
+                                policy = delete ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(BranchProtectionContractTests.Policy)
+                            }
+                        };
                 }
                 object[] content = scenario == "conflicting-success" && tool == "github_branch_protection_update"
                     ? [new { type = "text", text = "{\"ok\":true,\"data\":{\"branch\":\"main\",\"changed\":false,\"policy\":null}}" }]

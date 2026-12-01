@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Moyai.Configuration;
 
 namespace Moyai.Cli;

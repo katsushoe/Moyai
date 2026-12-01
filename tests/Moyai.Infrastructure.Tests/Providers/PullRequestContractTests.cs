@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Moyai.Application.Authentication;
 using Moyai.Application.Providers;
 using Moyai.Infrastructure.Providers;

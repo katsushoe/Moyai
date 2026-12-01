@@ -313,8 +313,13 @@ public sealed class RepositorySettingsTests
     public void PublicationSourcePolicyRefusalRemainsNotExecutedAndNonRetryable()
     {
         string operation = RepositoryOperation.PullRequestPublishCreate.ContractName();
-        string json = JsonSerializer.Serialize(new { ok = false, operation, data = (object?)null,
-            error = new { code = "publication_source_not_allowed", outcome = "not_executed", correlation_id = "fixture-refusal" } });
+        string json = JsonSerializer.Serialize(new
+        {
+            ok = false,
+            operation,
+            data = (object?)null,
+            error = new { code = "publication_source_not_allowed", outcome = "not_executed", correlation_id = "fixture-refusal" }
+        });
         var context = new PublicationRequestContext(Guid.NewGuid().ToString("D"), "docs/topic", "main", new string('a', 40));
         var result = PullRequestPublicationResult.Parse("Display", "githubie", RepositoryOperation.PullRequestPublishCreate,
             context, new(false, operation, json, "publication_source_not_allowed", json));

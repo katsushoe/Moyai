@@ -2,8 +2,8 @@
 using System.Text;
 using System.Text.Json;
 using Moyai.Application.Providers;
-using Moyai.Infrastructure.Providers;
 using Moyai.GithubieOwnerConsumerAcceptance;
+using Moyai.Infrastructure.Providers;
 
 namespace Moyai.Infrastructure.Tests.Providers;
 
@@ -13,8 +13,10 @@ public sealed class GithubieOwnerSessionTests
     private static readonly string Credential = Convert.ToBase64String(new byte[32]);
     private static McpRepositoryProviderOptions Options() => new("githubie", null, "github")
     {
-        AuthenticationMode = "windows_owner", ConnectionMode = "githubie_user_host_v1",
-        RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"), RuntimeSha256 = new string('A', 64),
+        AuthenticationMode = "windows_owner",
+        ConnectionMode = "githubie_user_host_v1",
+        RuntimeExecutable = Path.GetFullPath("Githubie.Server.exe"),
+        RuntimeSha256 = new string('A', 64),
         ConnectionResolver = (_, _) => new UserHostConnection(new Uri("http://127.0.0.1:54321/mcp"), Credential, Generation),
     };
 
@@ -139,11 +141,14 @@ public sealed class GithubieOwnerSessionTests
             if (method == "initialize") result = new { protocolVersion = root.GetProperty("params").GetProperty("protocolVersion").GetString(), capabilities = new { tools = new { } }, serverInfo = new { name = "fixture", version = "2.1.0.0" } };
             else if (method == "ping") result = new { };
             else if (method == "server/discover") result = new { supportedVersions = new[] { "2026-07-28" }, capabilities = new { tools = new { } }, ttlMs = 0, cacheScope = "private" };
-            else if (method == "tools/list") result = new { tools = Failure == "missing-version-tool"
+            else if (method == "tools/list") result = new
+            {
+                tools = Failure == "missing-version-tool"
                 ? new[] { new { name = "github_repository_status", inputSchema = new { type = "object" } } }
                 : Failure == "missing-tool"
                 ? new[] { new { name = "get_version", inputSchema = new { type = "object" } }, new { name = "github_repository_status", inputSchema = new { type = "object" } } }
-                : new[] { new { name = "get_version", inputSchema = new { type = "object" } }, new { name = "github_repository_status", inputSchema = new { type = "object" } }, new { name = "github_repository_commit", inputSchema = new { type = "object" } } } };
+                : new[] { new { name = "get_version", inputSchema = new { type = "object" } }, new { name = "github_repository_status", inputSchema = new { type = "object" } }, new { name = "github_repository_commit", inputSchema = new { type = "object" } } }
+            };
             else
             {
                 JsonElement parameters = root.GetProperty("params");

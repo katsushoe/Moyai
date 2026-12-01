@@ -8,25 +8,45 @@ internal sealed class GithubieOwnerContract
 {
     private static readonly Dictionary<string, string?> Operations = new(StringComparer.Ordinal)
     {
-        ["github_repository_status"] = null, ["github_repository_diff"] = "repository_diff",
-        ["github_repository_commit"] = "repository_commit", ["github_repository_commit_selected"] = "repository_commit_selected",
-        ["github_repository_settings_get"] = "repository_settings_read", ["github_repository_settings_update"] = "repository_settings_update",
-        ["github_repository_stash_push"] = "repository_stash_push", ["github_repository_stash_list"] = "repository_stash_list",
-        ["github_repository_stash_apply"] = "repository_stash_apply", ["github_repository_stash_drop"] = "repository_stash_drop",
-        ["github_branch_create"] = "branch_create", ["github_branch_delete"] = "branch_delete",
-        ["github_branch_switch"] = "branch_switch", ["github_local_branch_create"] = "local_branch_create",
-        ["github_branch_list"] = "branch_list", ["github_branch_get"] = null,
+        ["github_repository_status"] = null,
+        ["github_repository_diff"] = "repository_diff",
+        ["github_repository_commit"] = "repository_commit",
+        ["github_repository_commit_selected"] = "repository_commit_selected",
+        ["github_repository_settings_get"] = "repository_settings_read",
+        ["github_repository_settings_update"] = "repository_settings_update",
+        ["github_repository_stash_push"] = "repository_stash_push",
+        ["github_repository_stash_list"] = "repository_stash_list",
+        ["github_repository_stash_apply"] = "repository_stash_apply",
+        ["github_repository_stash_drop"] = "repository_stash_drop",
+        ["github_branch_create"] = "branch_create",
+        ["github_branch_delete"] = "branch_delete",
+        ["github_branch_switch"] = "branch_switch",
+        ["github_local_branch_create"] = "local_branch_create",
+        ["github_branch_list"] = "branch_list",
+        ["github_branch_get"] = null,
         ["github_branch_protection_get"] = "branch_protection_read",
         ["github_branch_protection_update"] = "branch_protection_write",
         ["github_branch_protection_delete"] = "branch_protection_write",
-        ["github_tag_create"] = "tag_create", ["github_tag_delete"] = "tag_delete",
-        ["github_tag_push"] = "tag_push", ["github_tag_list"] = null, ["github_tag_get"] = null,
-        ["github_pr_create"] = "pr_create", ["github_pr_list"] = null, ["github_pr_diff"] = null,
-        ["github_pr_publish_create"] = "pull_request_publish_create", ["github_pr_publish_status"] = "pull_request_publish_status",
-        ["github_pr_get"] = "pr_get", ["github_pr_merge"] = "pr_merge",
-        ["github_fetch"] = null, ["github_pull"] = null, ["github_push"] = null,
-        ["github_release_create"] = null, ["github_release_get"] = null,
-        ["github_release_publish"] = null, ["github_release_withdraw"] = null, ["github_release_update"] = null,
+        ["github_tag_create"] = "tag_create",
+        ["github_tag_delete"] = "tag_delete",
+        ["github_tag_push"] = "tag_push",
+        ["github_tag_list"] = null,
+        ["github_tag_get"] = null,
+        ["github_pr_create"] = "pr_create",
+        ["github_pr_list"] = null,
+        ["github_pr_diff"] = null,
+        ["github_pr_publish_create"] = "pull_request_publish_create",
+        ["github_pr_publish_status"] = "pull_request_publish_status",
+        ["github_pr_get"] = "pr_get",
+        ["github_pr_merge"] = "pr_merge",
+        ["github_fetch"] = null,
+        ["github_pull"] = null,
+        ["github_push"] = null,
+        ["github_release_create"] = null,
+        ["github_release_get"] = null,
+        ["github_release_publish"] = null,
+        ["github_release_withdraw"] = null,
+        ["github_release_update"] = null,
         ["github_release_list"] = null,
     };
 
@@ -71,7 +91,8 @@ internal sealed class GithubieOwnerContract
             return new(data.Clone(), names, new HashSet<string>(availableTools, StringComparer.Ordinal));
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException
-            or FormatException or UserHostConnectionException) { throw Missing(); }
+            or FormatException or UserHostConnectionException)
+        { throw Missing(); }
     }
 
     internal void Require(string tool)
