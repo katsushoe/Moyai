@@ -67,6 +67,7 @@ public sealed class GithubieUserHostResolverTests
         private Guid ProfileId { get; } = Guid.NewGuid();
         private string Sid { get; }
 
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
         public Fixture(string? publishedRuntimeHash = null)
         {
             using WindowsIdentity identity = WindowsIdentity.GetCurrent();
@@ -97,10 +98,11 @@ public sealed class GithubieUserHostResolverTests
                 ["profile_sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(Root, "profile.json")))),
                 ["protected_credential"] = Convert.ToBase64String(envelope),
             };
-            File.WriteAllText(Path.Combine(data, "connection.json"), record.ToJsonString());
+            OwnedTestFile.WriteAllText(Path.Combine(data, "connection.json"), record.ToJsonString());
         }
 
-        public void WriteProfile() => File.WriteAllText(Path.Combine(Root, "profile.json"), JsonSerializer.Serialize(new { schema_version = 1, profile_id = ProfileId, owner_sid = Sid }));
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+        public void WriteProfile() => OwnedTestFile.WriteAllText(Path.Combine(Root, "profile.json"), JsonSerializer.Serialize(new { schema_version = 1, profile_id = ProfileId, owner_sid = Sid }));
         private static void Restrict(string path, SecurityIdentifier owner)
         {
             var security = new DirectorySecurity();

@@ -195,10 +195,11 @@ public sealed class UserHostDiscoveryTests
         public void Rotate() { Credential = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); Protect(Credential); }
         [SupportedOSPlatform("windows")]
         public void Protect(string value) => Record["protected_credential"] = Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value), "Buckettie/UserProfile/v2"u8.ToArray(), DataProtectionScope.CurrentUser));
+        [SupportedOSPlatform("windows")]
         public void Write(bool atomic = false)
         {
             string path = Path.Combine(Directory, "host.json");
-            File.WriteAllText(atomic ? path + ".tmp" : path, JsonSerializer.Serialize(Record));
+            OwnedTestFile.WriteAllText(atomic ? path + ".tmp" : path, JsonSerializer.Serialize(Record));
             if (atomic) File.Move(path + ".tmp", path, true);
         }
         public void Dispose() => System.IO.Directory.Delete(Directory, true);
