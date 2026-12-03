@@ -110,6 +110,9 @@ try {
         Assert-Package ($sequences.ResolveConfigOwner -lt $sequences.InstallInitialize) 'Resolve owner before any old product removal.'
         Assert-Package ($sequences.RemoveExistingProducts -gt $sequences.InstallInitialize -and $sequences.RemoveExistingProducts -lt $sequences.InstallFiles) 'Old product removal must participate in rollback.'
         Assert-Package (@($actions | Where-Object { $_[2] -eq 'MOYAI_CONFIG_OWNER_SID' -and $_[3] -eq '[UserSID]' }).Count -eq 1) 'Initialize the configured owner from the installing user.'
+        if ([Version]$ExpectedVersion -ge [Version]'2.1.0.4') {
+            Assert-Package ($sequences.InitializeUserProfile -gt $sequences.Wix4SchedSecureObjects_X64) 'Create the user profile only after the configured owner may modify the configuration folder.'
+        }
     }
     $fileRows = @(Read-MsiRows 'SELECT FileName,Component_ FROM File')
     $files = @($fileRows | ForEach-Object { $_[0] })

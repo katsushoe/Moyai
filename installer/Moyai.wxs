@@ -88,7 +88,9 @@
     <CustomAction Id="CommitRemoveUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-transaction --phase commit --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="commit" Impersonate="yes" Return="check" />
     <InstallExecuteSequence>
       <Custom Action="ResolveConfigOwner" Before="InstallInitialize" Condition="NOT REMOVE~=&quot;ALL&quot;" />
-      <Custom Action="RollbackInitializeUserProfile" After="WriteRegistryValues" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <!-- profile-init writes the new configuration as the installing user, so it must run after the owner's
+           modify permission on ConfigFolder is applied (the folder is created private to SYSTEM and administrators). -->
+      <Custom Action="RollbackInitializeUserProfile" After="Wix4SchedSecureObjects_X64" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="InitializeUserProfile" After="RollbackInitializeUserProfile" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="CommitInitializeUserProfile" After="InitializeUserProfile" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="RollbackConfigureCodex" After="CommitInitializeUserProfile" Condition="MOYAI_CODEX = &quot;1&quot; AND MOYAI_CLIENT_PROFILE AND NOT REMOVE~=&quot;ALL&quot;" />
