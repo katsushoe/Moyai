@@ -61,7 +61,8 @@ public sealed class LifecycleProviderTransportTests
 
         Assert.True(result.Ok);
         Assert.Equal("provider-id", handler.Arguments!.Value.GetProperty("repository").GetString());
-        if (prefix == "github") Assert.Equal("Display_Project", handler.Arguments.Value.GetProperty("project").GetString());
+        // Githubie accepts `project` only when it equals the repository ID, so the Moyai project name is never sent.
+        if (prefix == "github") Assert.Equal("provider-id", handler.Arguments.Value.GetProperty("project").GetString());
         Assert.Equal("Display_Project", request.Project);
     }
 

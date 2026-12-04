@@ -57,7 +57,7 @@ MCP client registration uses the current Windows user's profile and preserves un
 
 ## Configuration file
 
-`<INSTALLFOLDER>` is the installation directory selected in MSI, or passed as `INSTALLFOLDER` for a silent install. It is retained for repair/upgrade. The runtime reads its 64-bit HKLM product registration; unregistered packages resolve their binary layout. No drive or installation directory is hardcoded. This is installation metadata, not an alternate configuration file.
+`<INSTALLFOLDER>` is the installation directory selected in MSI, or passed as `INSTALLFOLDER` for a silent install. It is retained for repair/upgrade. Uninstallation keeps the configuration folder and remembers the directory (HKLM `LastInstallDirectory`), so a later installation offers the same directory unless another one is selected or passed; the first installation defaults to `C:\Program Files\Moyai`. The runtime reads its 64-bit HKLM product registration; unregistered packages resolve their binary layout. No drive or installation directory is hardcoded. This is installation metadata, not an alternate configuration file.
 
 Repository authentication defaults to ES256 assertions and fails closed until configured. See [Provider authentication settings, key initialization and migration](docs/specifications/provider-authentication-operations.md). Static repository tokens require an explicitly bounded migration window of at most seven days.
 
@@ -131,6 +131,8 @@ Host output is stored under the user's LocalAppData logs directory. Uninstall re
 When an MSI upgrade closes a running Moyai, setup starts the tray again in the logged-on user's context once installation succeeds, and the MCP server too if it was running. Setup stops a running MCP server itself before replacing its files. If the MCP server is still stopped after the upgrade, open **Moyai** from the Windows Start menu. Right-click the Moyai notification-area icon and select **MCP server → Start**. A green LED and **MCP server: running** indicate that the server is ready. Reconnect the affected Codex and Claude Code sessions once it is running.
 
 The MCP server submenu is placed above the separator before Exit, preserving the other existing entries. It contains a non-clickable status row, a separator, Check status, Start, and Stop. Both the parent menu and status row show a 16×16 pill LED. Before the first check the status is unknown with a gray LED.
+
+The Moyai notification-area icon also shows the same state as a round lamp with a white rim in its bottom-right corner, using the colors below. No lamp is shown before the first check. Hovering over the icon shows "Moyai MCP - " followed by the status.
 
 | State | Classification | LED base color |
 | --- | --- | --- |

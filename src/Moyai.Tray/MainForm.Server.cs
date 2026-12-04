@@ -73,6 +73,9 @@ public partial class MainForm
         serverStateItem.Image = serverItem.Image = _statusLed.For(_serverStatus);
         serverStateItem.AccessibleDescription = serverStateItem.Text;
         serverItem.ToolTipText = serverStateItem.Text;
+        string tip = "Moyai MCP - " + serverStateItem.Text;
+        trayIcon.Text = tip.Length <= 127 ? tip : tip[..127];
+        if (!_resourcesDisposed) ApplyTrayIcon();
         bool enabled = _hostControlsEnabled && !_serverBusy;
         serverCheckItem.Enabled = enabled;
         startItem.Enabled = enabled && _serverStatus?.State != ServerState.Running;

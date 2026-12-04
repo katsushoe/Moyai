@@ -31,6 +31,13 @@
     <Property Id="MOYAI_CLAUDE" Secure="yes"><RegistrySearch Id="SavedClaude" Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="ConfigureClaude" Type="raw" Bitness="always64" /></Property>
     <Property Id="MOYAI_CONFIG_OWNER_SID" Secure="yes"><RegistrySearch Id="SavedConfigOwner" Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="ConfigOwnerSid" Type="raw" Bitness="always64" /></Property>
     <Property Id="INSTALLFOLDER" Secure="yes"><RegistrySearch Id="SavedInstallDirectory" Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="InstallDirectory" Type="raw" Bitness="always64" /></Property>
+    <!-- The last installation directory survives uninstallation (as does the configuration folder below it), so a later
+         installation offers the same location. A directory given on the command line or found for the installed product wins. -->
+    <Property Id="MOYAI_LAST_INSTALLFOLDER" Secure="yes"><RegistrySearch Id="LastInstallDirectory" Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="LastInstallDirectory" Type="raw" Bitness="always64" /></Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[MOYAI_LAST_INSTALLFOLDER]" After="AppSearch" Sequence="both" Condition="NOT INSTALLFOLDER AND MOYAI_LAST_INSTALLFOLDER" />
+    <!-- A new installation (not an upgrade or repair) registers autostart; an upgrade keeps the user's choice. -->
+    <Property Id="MOYAI_AUTOSTART_MODE" Value="preserve" />
+    <SetProperty Id="MOYAI_AUTOSTART_MODE" Value="install" Before="InstallInitialize" Sequence="execute" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
     <SetProperty Id="MOYAI_CONFIG_OWNER_SID" Value="[UserSID]" Before="CostFinalize" Sequence="both" Condition="NOT MOYAI_CONFIG_OWNER_SID" />
     <CustomAction Id="ConfigureCodex" BinaryRef="ClientSetup" ExeCommand="configure codex --config &quot;[ConfigFolder]moyai.json&quot; --profile &quot;[MOYAI_CLIENT_PROFILE]\.&quot; --transaction-id &quot;[MOYAI_CLIENT_TRANSACTION]&quot; --transaction" Execute="deferred" Impersonate="yes" Return="check" />
     <CustomAction Id="RollbackConfigureCodex" BinaryRef="ClientSetup" ExeCommand="client-transaction codex --profile &quot;[MOYAI_CLIENT_PROFILE]\.&quot; --transaction-id &quot;[MOYAI_CLIENT_TRANSACTION]&quot; --phase rollback" Execute="rollback" Impersonate="yes" Return="check" />
@@ -81,14 +88,16 @@
       </InstallUISequence>
     </UI>
     <CustomAction Id="RollbackInitializeUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-transaction --phase rollback --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="rollback" Impersonate="yes" Return="check" />
-    <CustomAction Id="InitializeUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-init --config &quot;[ConfigFolder]moyai.json&quot; --tray-path &quot;[BinFolder]tray\Moyai.Tray.exe&quot; --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="deferred" Impersonate="yes" Return="check" />
+    <CustomAction Id="InitializeUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-init --config &quot;[ConfigFolder]moyai.json&quot; --tray-path &quot;[BinFolder]tray\Moyai.Tray.exe&quot; --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot; --autostart [MOYAI_AUTOSTART_MODE]" Execute="deferred" Impersonate="yes" Return="check" />
     <CustomAction Id="CommitInitializeUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-transaction --phase commit --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="commit" Impersonate="yes" Return="check" />
     <CustomAction Id="RollbackRemoveUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-transaction --phase rollback --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="rollback" Impersonate="yes" Return="check" />
     <CustomAction Id="RemoveUserAutostart" BinaryRef="ClientSetup" ExeCommand="profile-uninstall --tray-path &quot;[BinFolder]tray\Moyai.Tray.exe&quot; --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="deferred" Impersonate="yes" Return="check" />
     <CustomAction Id="CommitRemoveUserProfile" BinaryRef="ClientSetup" ExeCommand="profile-transaction --phase commit --transaction-id &quot;[MOYAI_PROFILE_TRANSACTION]&quot;" Execute="commit" Impersonate="yes" Return="check" />
     <InstallExecuteSequence>
       <Custom Action="ResolveConfigOwner" Before="InstallInitialize" Condition="NOT REMOVE~=&quot;ALL&quot;" />
-      <Custom Action="RollbackInitializeUserProfile" After="WriteRegistryValues" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <!-- profile-init writes the new configuration as the installing user, so it must run after the owner's
+           modify permission on ConfigFolder is applied (the folder is created private to SYSTEM and administrators). -->
+      <Custom Action="RollbackInitializeUserProfile" After="Wix4SchedSecureObjects_X64" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="InitializeUserProfile" After="RollbackInitializeUserProfile" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="CommitInitializeUserProfile" After="InitializeUserProfile" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="RollbackConfigureCodex" After="CommitInitializeUserProfile" Condition="MOYAI_CODEX = &quot;1&quot; AND MOYAI_CLIENT_PROFILE AND NOT REMOVE~=&quot;ALL&quot;" />
@@ -112,7 +121,6 @@
       <Custom Action="RestartTrayWithHost" Before="InstallFinalize" Condition="MOYAI_HOST_WAS_RUNNING AND NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="RestartTrayOnly" Before="InstallFinalize" Condition="MOYAI_TRAY_WAS_RUNNING AND NOT MOYAI_HOST_WAS_RUNNING AND NOT REMOVE~=&quot;ALL&quot;" />
     </InstallExecuteSequence>
-    <SetDirectory Id="INSTALLFOLDER" Value="[WindowsVolume]Moyai" Sequence="both" Condition="NOT INSTALLFOLDER" />
 
     <Feature Id="Complete" Title="Moyai" Level="1">
       <ComponentGroupRef Id="ProductFiles" />
@@ -155,6 +163,9 @@
         <RegistryValue Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="ConfigureClaude" Type="string" Value="[MOYAI_CLAUDE]" />
         <RegistryValue Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="ConfigOwnerSid" Type="string" Value="[MOYAI_CONFIG_OWNER_SID]" />
         <RegistryValue Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="InstallDirectory" Type="string" Value="[INSTALLFOLDER]" />
+      </Component>
+      <Component Id="RememberInstallDirectory" Directory="INSTALLFOLDER" Guid="6B0C2E57-3F1D-4C8A-9E25-7A41D3B8C960" Permanent="yes">
+        <RegistryValue Root="HKLM" Key="Software\Akatsukisoft\Moyai" Name="LastInstallDirectory" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
       </Component>
       <Component Id="CreateConfigFolder" Directory="ConfigFolder" Guid="4F4F39AE-6333-4899-9254-2D9C8BC1552F">
         <CreateFolder>

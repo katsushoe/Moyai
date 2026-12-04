@@ -56,7 +56,8 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
                 : await LegacyToolCaller.CreateAsync(this, request, cancellationToken).ConfigureAwait(false);
             string operation = OperationName(request.Action);
             var arguments = new Dictionary<string, object?> { ["repository"] = request.RepositoryId };
-            if (IsGithubie) arguments["project"] = request.Project;
+            // Githubieは`project`をRepository IDと一致する場合だけ受け付けます。Moyaiのプロジェクト名は渡しません。
+            if (IsGithubie) arguments["project"] = request.RepositoryId;
             Add(arguments, "version", request.Version);
             if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate && request.ArtifactPaths is { Count: > 0 })
             {
@@ -140,7 +141,7 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
     {
         string getTool = $"{LifecycleToolPrefix}_release_get";
         var getArguments = new Dictionary<string, object?> { ["repository"] = request.RepositoryId, ["version"] = request.Version };
-        if (IsGithubie) getArguments["project"] = request.Project;
+        if (IsGithubie) getArguments["project"] = request.RepositoryId;
         LifecycleResult found = await client.CallAsync(getTool, getArguments, operation, cancellationToken).ConfigureAwait(false);
         if (!found.Ok) return found.ErrorCode == "provider_not_found" ? null : found;
         if (string.IsNullOrWhiteSpace(found.Output)) return Invalid(operation, "Provider release lookup returned no data.");

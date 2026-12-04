@@ -45,16 +45,15 @@ public sealed class InstallerContractTests
         Assert.Empty(document.Descendants(Wix + "RemoveFile"));
         Assert.Empty(document.Descendants(Wix + "RemoveFolder"));
         Assert.DoesNotContain(document.Descendants(Wix + "RegistryValue"), value => (string?)value.Attribute("Name") == "McpUrl");
-        Assert.Equal(5, document.Descendants(Wix + "RegistrySearch").Count());
+        Assert.Equal(6, document.Descendants(Wix + "RegistrySearch").Count());
     }
 
     [Fact]
     public void InstallationDirectoryIsSelectablePersistedAndWrittenBeforeProfileInitialization()
     {
         XDocument document = LoadInstaller();
-        XElement defaultDirectory = Assert.Single(document.Descendants(Wix + "SetDirectory"));
-        Assert.Equal("NOT INSTALLFOLDER", (string?)defaultDirectory.Attribute("Condition"));
-        Assert.Equal("[WindowsVolume]Moyai", (string?)defaultDirectory.Attribute("Value"));
+        // A SetDirectory scheduled after CostFinalize never ran; the default is the INSTALLFOLDER directory under Program Files.
+        Assert.Empty(document.Descendants(Wix + "SetDirectory"));
         XElement saved = document.Descendants(Wix + "RegistryValue").Single(value => (string?)value.Attribute("Name") == "InstallDirectory");
         Assert.Equal("[INSTALLFOLDER]", (string?)saved.Attribute("Value"));
         XElement search = document.Descendants(Wix + "RegistrySearch").Single(value => (string?)value.Attribute("Name") == "InstallDirectory");
@@ -62,12 +61,46 @@ public sealed class InstallerContractTests
         Assert.Equal("always64", (string?)search.Attribute("Bitness"));
         Assert.Contains(document.Descendants(Wix + "Control"), value => (string?)value.Attribute("Type") == "PathEdit" && (string?)value.Attribute("Property") == "INSTALLFOLDER");
         XElement profile = document.Descendants(Wix + "Custom").Single(value => (string?)value.Attribute("Action") == "RollbackInitializeUserProfile");
-        Assert.Equal("WriteRegistryValues", (string?)profile.Attribute("After"));
+        Assert.Equal("Wix4SchedSecureObjects_X64", (string?)profile.Attribute("After"));
         foreach (string id in new[] { "InitializeUserProfile", "ConfigureCodex", "ConfigureClaude" })
         {
             XElement action = document.Descendants(Wix + "CustomAction").Single(value => (string?)value.Attribute("Id") == id);
             Assert.Contains("--config \"[ConfigFolder]moyai.json\"", (string?)action.Attribute("ExeCommand"));
         }
+    }
+
+    [Fact]
+    public void LastInstallationDirectorySurvivesUninstallAndIsOfferedWithoutOverridingAnExplicitChoice()
+    {
+        XDocument document = LoadInstaller();
+        XElement remembered = document.Descendants(Wix + "RegistryValue").Single(value => (string?)value.Attribute("Name") == "LastInstallDirectory");
+        Assert.Equal("[INSTALLFOLDER]", (string?)remembered.Attribute("Value"));
+        XElement component = remembered.Parent!;
+        Assert.Equal("yes", (string?)component.Attribute("Permanent"));
+        Assert.Equal("yes", (string?)remembered.Attribute("KeyPath"));
+        XElement search = document.Descendants(Wix + "RegistrySearch").Single(value => (string?)value.Attribute("Name") == "LastInstallDirectory");
+        Assert.Equal("MOYAI_LAST_INSTALLFOLDER", (string?)search.Parent!.Attribute("Id"));
+        Assert.Equal("always64", (string?)search.Attribute("Bitness"));
+        // Searched into its own property: AppSearch would otherwise replace an INSTALLFOLDER given on the command line.
+        XElement apply = document.Descendants(Wix + "SetProperty").Single(value => (string?)value.Attribute("Id") == "INSTALLFOLDER");
+        Assert.Equal("[MOYAI_LAST_INSTALLFOLDER]", (string?)apply.Attribute("Value"));
+        Assert.Equal("AppSearch", (string?)apply.Attribute("After"));
+        Assert.Equal("both", (string?)apply.Attribute("Sequence"));
+        Assert.Equal("NOT INSTALLFOLDER AND MOYAI_LAST_INSTALLFOLDER", (string?)apply.Attribute("Condition"));
+    }
+
+    [Fact]
+    public void NewInstallationRegistersAutostartWhileUpgradesPreserveTheUsersChoice()
+    {
+        XDocument document = LoadInstaller();
+        XElement defaultMode = document.Descendants(Wix + "Property").Single(value => (string?)value.Attribute("Id") == "MOYAI_AUTOSTART_MODE");
+        Assert.Equal("preserve", (string?)defaultMode.Attribute("Value"));
+        XElement install = document.Descendants(Wix + "SetProperty").Single(value => (string?)value.Attribute("Id") == "MOYAI_AUTOSTART_MODE");
+        Assert.Equal("install", (string?)install.Attribute("Value"));
+        Assert.Equal("NOT Installed AND NOT WIX_UPGRADE_DETECTED", (string?)install.Attribute("Condition"));
+        Assert.Equal("InstallInitialize", (string?)install.Attribute("Before"));
+        XElement profile = document.Descendants(Wix + "CustomAction").Single(value => (string?)value.Attribute("Id") == "InitializeUserProfile");
+        Assert.EndsWith("--autostart [MOYAI_AUTOSTART_MODE]", (string?)profile.Attribute("ExeCommand"));
     }
 
     [Fact]

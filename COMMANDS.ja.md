@@ -83,7 +83,7 @@ Provider認証管理: `assertion-key-prepare`、`assertion-key-get --kid <id>`�
 
 全業務コマンド（`version`を含む）はサービスへ接続します。JSON設定は`<INSTALLFOLDER>\config\moyai.json`に固定し、`--config`で別ファイルを選択できません。`commands`は稼働サービスのコマンド一覧と入力schemaを返します。`help`はサービス未起動でも使用できます。
 
-管理コマンドは`host start|stop|restart|status`、`autostart enable|disable|status`です。`profile-init`は未作成の正規設定とユーザー領域のDB/logディレクトリを初期化し、新規profileで自動起動を有効にします。`profile-uninstall`は製品所有の自動起動entryだけを削除し、ユーザーデータを保持します。旧`service`コマンド群はサポートしません。管理コマンドは業務処理やDBへ直接アクセスしません。
+管理コマンドは`host start|stop|restart|status`、`autostart enable|disable|status`です。`profile-init`は未作成の正規設定とユーザー領域のDB/logディレクトリを初期化し、新規profileで自動起動を有効にします。`--autostart install`を指定すると常に有効にします（MSIが新規インストール時に指定します。既定の`preserve`は現在の自動起動の設定を保持します）。`profile-uninstall`は製品所有の自動起動entryだけを削除し、ユーザーデータを保持します。旧`service`コマンド群はサポートしません。管理コマンドは業務処理やDBへ直接アクセスしません。
 
 `host start`はreadyを最大60秒待ちます。接続後の制御応答には独立した10秒の期限があります。タイムアウトや応答前の切断だけでは停止済みと判定できません。管理操作を繰り返す前に`host status`を確認してください。`host restart`は停止応答を返したプロセスの終了を最大15秒待ち、終了を確認できない場合は次のプロセスを起動せず中断します。[ADR0019](docs/adr/0019-user-session-mcp-host.md)を参照してください。
 

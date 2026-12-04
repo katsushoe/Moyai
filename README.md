@@ -25,7 +25,7 @@ Install the MSI, then run:
 & 'C:\Moyai\bin\moyaictl.exe' project-list
 ```
 
-The MSI initializes the signed-in user's profile and enables tray autostart for a new profile. Start or stop the host from the tray menu, or use:
+The MSI initializes the signed-in user's profile and enables tray autostart on a new installation, including a reinstallation that keeps an existing configuration; an upgrade keeps the user's autostart choice. Start or stop the host from the tray menu, or use:
 
 ```powershell
 & 'C:\Moyai\bin\moyaictl.exe' host start

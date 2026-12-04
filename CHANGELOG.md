@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.1.0.4
+
+- Fixed release publishing through Githubie failing with `invalid_release`: Moyai now passes the Githubie repository ID, not the Moyai project name, as the release `project`.
+- Fixed a fresh installation with a new user profile failing with Windows Installer error 1722: setup now creates the configuration file only after the user may modify the configuration folder.
+- Setup now remembers the installation directory after uninstallation, so reinstalling offers the folder that still holds the configuration instead of `C:\Program Files\Moyai`. A directory selected in setup or passed as `INSTALLFOLDER` still wins. The unused `C:\Moyai` default, which never took effect, was removed.
+- A new installation now enables tray autostart even when an earlier configuration was kept, so reinstalling after an uninstall no longer leaves autostart off. Upgrades keep the user's autostart choice.
+- The Moyai notification-area icon now shows an MCP server status lamp in its bottom-right corner (green running, yellow not responding, red error, gray stopped). The icon tooltip also shows the status.
 
 ## 2.1.0.3
 
