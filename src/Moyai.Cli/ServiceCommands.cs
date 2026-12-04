@@ -131,14 +131,17 @@ public static class ServiceCommands
         if (owned) key.DeleteValue(RunValue, false);
     }
 
-    public static void InitializeUserProfile(string configPath, string transactionId, string? trayExecutable = null)
+    /// <param name="enableAutostart">True for a new product installation (not an upgrade or repair): autostart is registered
+    /// even when an earlier configuration was kept. Otherwise autostart is registered only for a new configuration.</param>
+    public static void InitializeUserProfile(string configPath, string transactionId, string? trayExecutable = null, bool enableAutostart = false)
     {
         using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey, true)
             ?? throw new InvalidOperationException("Cannot open the current user's startup settings.");
         string? original = key.GetValue(RunValue) as string;
         bool newProfile = !File.Exists(configPath);
+        bool registerAutostart = newProfile || enableAutostart;
         string tray = Path.GetFullPath(trayExecutable ?? Path.Combine(AppContext.BaseDirectory, "tray", "Moyai.Tray.exe"));
-        string? applied = newProfile ? $"\"{tray}\" --autostart" : original;
+        string? applied = registerAutostart ? $"\"{tray}\" --autostart" : original;
         string fullConfigPath = Path.GetFullPath(configPath);
         string? initialConfig = newProfile ? CreateInitialConfig() : null;
         SaveTransaction(transactionId, new(original, applied, newProfile ? fullConfigPath : null, initialConfig));
@@ -149,7 +152,7 @@ public static class ServiceCommands
             WriteTextAtomically(fullConfigPath, initialConfig!, overwrite: false);
         }
         else _ = MoyaiSettings.Load(fullConfigPath);
-        if (newProfile) _ = SetAutostart("enable", tray);
+        if (registerAutostart) _ = SetAutostart("enable", tray);
     }
 
     public static void FinishProfileTransaction(string phase, string transactionId)

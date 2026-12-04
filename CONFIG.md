@@ -57,7 +57,7 @@ MCP client registration uses the current Windows user's profile and preserves un
 
 ## Configuration file
 
-`<INSTALLFOLDER>` is the installation directory selected in MSI, or passed as `INSTALLFOLDER` for a silent install. It is retained for repair/upgrade. The runtime reads its 64-bit HKLM product registration; unregistered packages resolve their binary layout. No drive or installation directory is hardcoded. This is installation metadata, not an alternate configuration file.
+`<INSTALLFOLDER>` is the installation directory selected in MSI, or passed as `INSTALLFOLDER` for a silent install. It is retained for repair/upgrade. Uninstallation keeps the configuration folder and remembers the directory (HKLM `LastInstallDirectory`), so a later installation offers the same directory unless another one is selected or passed; the first installation defaults to `C:\Program Files\Moyai`. The runtime reads its 64-bit HKLM product registration; unregistered packages resolve their binary layout. No drive or installation directory is hardcoded. This is installation metadata, not an alternate configuration file.
 
 Repository authentication defaults to ES256 assertions and fails closed until configured. See [Provider authentication settings, key initialization and migration](docs/specifications/provider-authentication-operations.md). Static repository tokens require an explicitly bounded migration window of at most seven days.
 

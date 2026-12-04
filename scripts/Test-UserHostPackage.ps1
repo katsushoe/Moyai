@@ -112,6 +112,17 @@ try {
         Assert-Package (@($actions | Where-Object { $_[2] -eq 'MOYAI_CONFIG_OWNER_SID' -and $_[3] -eq '[UserSID]' }).Count -eq 1) 'Initialize the configured owner from the installing user.'
         if ([Version]$ExpectedVersion -ge [Version]'2.1.0.4') {
             Assert-Package ($sequences.InitializeUserProfile -gt $sequences.Wix4SchedSecureObjects_X64) 'Create the user profile only after the configured owner may modify the configuration folder.'
+            Assert-Package ($registry -contains 'LastInstallDirectory') 'Remember the installation directory after uninstallation.'
+            $rememberComponent = @(Read-MsiRows "SELECT ``Attributes`` FROM ``Component`` WHERE ``Component`` = 'RememberInstallDirectory'")
+            Assert-Package ($rememberComponent.Count -eq 1 -and ([int]$rememberComponent[0][0] -band 0x10) -eq 0x10) 'The remembered installation directory must be a permanent component.'
+            $uiSequences = @{}
+            foreach ($entry in @(Read-MsiRows 'SELECT Action,Sequence FROM InstallUISequence')) { $uiSequences[$entry[0]] = [int]$entry[1] }
+            foreach ($table in @($sequences, $uiSequences)) {
+                Assert-Package ($table.SetINSTALLFOLDER -gt $table.AppSearch -and $table.SetINSTALLFOLDER -lt $table.CostFinalize) 'Offer the remembered installation directory after AppSearch and before CostFinalize.'
+            }
+            $profileInit = @($actions | Where-Object { $_[0] -eq 'InitializeUserProfile' })
+            Assert-Package ($profileInit[0][3].EndsWith('--autostart [MOYAI_AUTOSTART_MODE]')) 'profile-init must receive the autostart mode.'
+            Assert-Package ($sequences.SetMOYAI_AUTOSTART_MODE -lt $sequences.InstallInitialize) 'Decide the autostart mode before deferred actions are scheduled.'
         }
     }
     $fileRows = @(Read-MsiRows 'SELECT FileName,Component_ FROM File')

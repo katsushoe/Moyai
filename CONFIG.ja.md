@@ -68,7 +68,7 @@ Buckettieの`connectionMode: "buckettie_user_host_v1"`接続では、`authentica
 
 所有ユーザーモードのRepository・Release呼出しは、全HTTP要求に`X-Buckettie-Session`を付け、Authorization・Issuer署名サービス・旧Service Tokenを使用しません。能力不足や不正なdiscoveryで別の認証方式へ切り替えません。Provider側のRepository/branch制限と本人承認、ルーティング用のProject対応付けを保持し、結果不明の変更操作は自動再送しません。現在はソース実装の段階で、インストール済み設定は未変更です。隔離連携受入とバックアップ付きの切替が必要です。[ADR0023](docs/adr/0023-same-user-provider-trust.md)を参照してください。
 
-`<INSTALLFOLDER>`はMSIで選択したインストール先です。無人導入では`INSTALLFOLDER`で指定し、修復・更新でも保持します。実行時は64bit HKLMの製品登録から解決し、未登録の配布物では実行ファイルの配置を基準にします。ドライブや配置先は固定しません。これはインストール情報であり、別の設定ファイルではありません。
+`<INSTALLFOLDER>`はMSIで選択したインストール先です。無人導入では`INSTALLFOLDER`で指定し、修復・更新でも保持します。アンインストールしても設定フォルダーは残り、インストール先も記録します（HKLMの`LastInstallDirectory`）。そのため、次のインストールでは別の場所を選ぶか指定しない限り同じ場所を使います。初めてのインストールの初期値は`C:\Program Files\Moyai`です。実行時は64bit HKLMの製品登録から解決し、未登録の配布物では実行ファイルの配置を基準にします。ドライブや配置先は固定しません。これはインストール情報であり、別の設定ファイルではありません。
 
 MCPクライアント登録は対象ユーザープロファイルを指定し、他の設定を保持します。MSIプロパティは `MOYAI_CODEX`、`MOYAI_CLAUDE`（`1`で選択）、`MOYAI_CLIENT_PROFILE`（既存プロファイルの絶対パス）です。所有権・アンインストール・復元は[MCP設定手順](MCP_SETUP.ja.md)を参照してください。
 

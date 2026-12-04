@@ -52,7 +52,7 @@ try
             "Provider configuration: connectionMode=static (default), buckettie_user_host_v1, or githubie_user_host_v1. Githubie owner mode requires an absolute runtimeExecutable; runtimeSha256 is deprecated and ignored. See docs/provider-user-host.md (.ja.md).\n" +
             "moyaictl host <start|stop|restart|status> [--config <moyai.json>]: manage the current user's host process.\n" +
             "moyaictl autostart <enable|disable|status>: manage logon startup separately from the running host.\n" +
-            "profile-init: initialize the fixed configuration and per-user runtime state; enable autostart for a new configuration.\n" +
+            "profile-init: initialize the fixed configuration and per-user runtime state; enable autostart for a new configuration, or always with --autostart install (used by the MSI for a new installation; default preserve).\n" +
             "tray-start --tray-path <absolute Moyai.Tray.exe> --start-host <true|false>: used by the MSI after an upgrade to start the tray again in the current user's context.\n" +
             "installer-stop-host --host-path <absolute Moyai.Mcp.exe>: used by the MSI before replacing files; asks the running host to stop and ends only that installed host if it does not exit within 15 seconds.\n" +
             "configure|unconfigure <codex|claude> [--profile <user-directory>] [--config <moyai.json>]: manage the user's MCP entry.\n" +
@@ -123,8 +123,10 @@ try
     {
         string transactionId = values.Remove("transaction-id", out string? id) && !string.IsNullOrWhiteSpace(id) ? id : throw new ArgumentException("--transaction-id is required.");
         string? trayPath = values.Remove("tray-path", out string? selectedTrayPath) ? selectedTrayPath ?? throw new ArgumentException("--tray-path requires a path.") : null;
+        string autostartMode = values.Remove("autostart", out string? selectedMode) ? selectedMode ?? throw new ArgumentException("--autostart requires install or preserve.") : "preserve";
+        if (autostartMode is not ("install" or "preserve")) throw new ArgumentException("--autostart must be install or preserve.");
         if (values.Count != 0) throw new ArgumentException("Unknown profile-init option.");
-        ServiceCommands.InitializeUserProfile(configPath, transactionId, trayPath);
+        ServiceCommands.InitializeUserProfile(configPath, transactionId, trayPath, enableAutostart: autostartMode == "install");
         Console.WriteLine(JsonSerializer.Serialize(new { ok = true, configPath, autostart = ServiceCommands.SetAutostart("status") }));
         return 0;
     }
