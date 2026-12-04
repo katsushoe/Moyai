@@ -1,4 +1,4 @@
-namespace Moyai.Application.Providers;
+﻿namespace Moyai.Application.Providers;
 
 public sealed partial class ProviderRoutingService
 {

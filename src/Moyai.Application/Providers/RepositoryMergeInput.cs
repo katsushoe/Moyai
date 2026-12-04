@@ -1,4 +1,4 @@
-namespace Moyai.Application.Providers;
+﻿namespace Moyai.Application.Providers;
 
 /// <summary>衝突した1ファイルの明示的な解消方法です。Contentはchoice=contentの場合だけ指定します。</summary>
 public sealed record RepositoryMergeResolution(string Path, string Choice, string? Content = null);
