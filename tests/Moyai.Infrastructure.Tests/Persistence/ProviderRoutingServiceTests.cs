@@ -327,6 +327,32 @@ public sealed class ProviderRoutingServiceTests
         Assert.Equal(0, provider.Calls);
     }
 
+    private static readonly RepositoryMergeInput MergeInput = new("develop", new string('a', 40), "branch", "main", new string('b', 40), "allow");
+
+    [Fact]
+    public async Task MergeUsesMappedProjectAndDoesNotRetryUnknownResult()
+    {
+        await using var fixture = new RoutingFixture();
+        (ProviderRoutingService service, RecordingProvider provider) = await fixture.CreateAsync(issueToken: false, legacy: false, mapped: true);
+        provider.Next = new(false, "repository_merge", null, "auth_assertion_expired", null, true);
+        RepositoryProviderResult result = await service.ExecuteMergeAsync("Moyai", MergeInput);
+        Assert.True(result.ResultUnknown);
+        Assert.Equal(1, provider.Calls);
+        Assert.Equal("registered", provider.LastRequest!.RepositoryId);
+        Assert.Same(MergeInput, provider.LastRequest.RepositoryMerge);
+    }
+
+    [Fact]
+    public async Task MergeRejectsUnregisteredProjectInvalidInputAndLegacyBeforeDispatch()
+    {
+        await using var fixture = new RoutingFixture();
+        (ProviderRoutingService service, RecordingProvider provider) = await fixture.CreateAsync(issueToken: true);
+        Assert.Equal("project_not_found", (await service.ExecuteMergeAsync("Unknown", MergeInput)).ErrorCode);
+        Assert.Equal("merge_request_invalid", (await service.ExecuteMergeAsync("Moyai", MergeInput with { ExpectedHead = "HEAD" })).ErrorCode);
+        Assert.Equal("auth_scope_denied", (await service.ExecuteMergeAsync("Moyai", MergeInput)).ErrorCode);
+        Assert.Equal(0, provider.Calls);
+    }
+
     private sealed class RoutingFixture : IAsyncDisposable
     {
         private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"moyai-routing-{Guid.NewGuid():N}.db");

@@ -57,6 +57,12 @@ Githubieの明示的な`data.local_branch_create=true`と、正確な`github_loc
 
 結果は`RepositoryProviderResult`（`ok`、`operation`、`output`、`errorCode`、`errorMessage`、`resultUnknown`）です。成功例は`ok=true`、`operation=branch_create_local`で、JSON文字列`output`にGithubieの`data.name/source/current_branch/head_sha`を保持します。失敗例は委譲前の`provider_capability_missing`、Provider由来の`working_tree_dirty`・`unresolved_conflicts`・`branch_source_not_found`・`local_branch_already_exists`・`invalid_ref`です。CLI失敗はexit1です。送信後の結果不明ではProviderが提供するローカル参照の読取で別途確認し、再送しません。ソース実装と稼働版への導入・実Provider受入は別条件です。[ADR0014](docs/adr/0014-provider-local-branch-create.md)を参照してください。
 
+## ローカルmerge（2.1.1.0）
+
+MCP `repository_merge(project, branch, expectedHead, sourceKind, source, expectedSourceSha, fastForward, message?, resolutions?)`、CLI `moyaictl repository-merge --project <name> --branch <current-branch> --expected-head <full-SHA> --source-kind <branch|remote_branch|tag|commit> --source <name|full-SHA> --expected-source-sha <full-SHA> --fast-forward <allow|never|only> [--message <text>] [--resolutions <JSON-array>]`で、明示した取り込み元を現在checkout中のローカルブランチへGithubie経由でmergeします。pushは行いません。例：`moyaictl repository-merge --project Example --branch develop --expected-head <40桁SHA> --source-kind remote_branch --source origin/main --expected-source-sha <40桁SHA> --fast-forward never`。
+
+Githubieの明示capability `data.repository_merge=true`と`repository.commit`の認可が必要です。Buckettieと旧経路はProviderへ送らず`provider_capability_missing`または`auth_scope_denied`を返します。衝突時は何も変更せず、衝突パス一覧（エラー詳細の`candidates`）付きの`merge_conflict`を返します。commitするには、全衝突パスの`resolutions`（例：`[{"path":"README.md","choice":"source"}]`、または`choice`を`content`にして`content`へ解消済み全文）を付けて再要求します。保護ブランチへの取り込みは拒否されます。`resultUnknown`がtrueの場合は、次の要求の前に`repository_status`で状態を確認してください。Moyaiは自動再送しません。
+
 ## ローカルbranch切替（開発版1.3.12.0）
 
 MCP `branch_switch(project, branch)`、CLI `moyaictl branch-switch --project <name> --branch <existing-local-branch>`で登録Providerへ委譲します。Project識別情報・対応付け済みRepository ID・URLは保持し、`gitDefaultBranch`も更新しません。状態変更Toolで、明示capabilityと`github_branch_switch`/`buckettie_branch_switch`への`repository.branch.write`が必要です。BuckettieはMoyai連携モードを要求し、legacyは拒否します。

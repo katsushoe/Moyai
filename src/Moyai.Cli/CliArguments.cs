@@ -38,8 +38,9 @@ public static class CliArguments
                 "boolean" => value is null || bool.Parse(value),
                 "integer" => long.Parse(value ?? throw new ArgumentException($"--{key} requires a value."), CultureInfo.InvariantCulture),
                 "number" => double.Parse(value ?? throw new ArgumentException($"--{key} requires a value."), CultureInfo.InvariantCulture),
+                "array" when HasObjectItems(property) => ParseJson(value ?? throw new ArgumentException($"--{key} requires a JSON array."), JsonValueKind.Array),
                 "array" => (value ?? throw new ArgumentException($"--{key} requires a value.")).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-                "object" => ParseObject(value ?? throw new ArgumentException($"--{key} requires a JSON object.")),
+                "object" => ParseJson(value ?? throw new ArgumentException($"--{key} requires a JSON object."), JsonValueKind.Object),
                 _ => value ?? throw new ArgumentException($"--{key} requires a value."),
             };
             result.Add(name, converted);
@@ -57,10 +58,14 @@ public static class CliArguments
         return result;
     }
 
-    private static JsonElement ParseObject(string value)
+    private static bool HasObjectItems(JsonElement property) =>
+        property.TryGetProperty("items", out JsonElement items) && items.ValueKind == JsonValueKind.Object
+        && (items.TryGetProperty("properties", out _) || items.TryGetProperty("$ref", out _));
+
+    private static JsonElement ParseJson(string value, JsonValueKind expected)
     {
         using JsonDocument document = JsonDocument.Parse(value);
-        if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("Expected a JSON object.");
+        if (document.RootElement.ValueKind != expected) throw new ArgumentException($"Expected a JSON {(expected == JsonValueKind.Array ? "array" : "object")}.");
         return document.RootElement.Clone();
     }
 }

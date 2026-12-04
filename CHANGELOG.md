@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1.0
+
+- Added `repository_merge` (CLI `repository-merge`), which merges an explicit branch, remote-tracking branch, tag or commit into the current local branch through Githubie's `github_repository_merge`. It requires the expected branch, HEAD and source SHA, never pushes, and needs the explicit `repository_merge` capability and `repository.commit` authorization.
+- A merge conflict changes nothing and returns `merge_conflict` with the conflicted paths. Moyai never resolves conflicts itself and never retries after an unknown result. Buckettie returns `provider_capability_missing` without being contacted.
+
 ## 2.1.0.4
 
 - Fixed release publishing through Githubie failing with `invalid_release`: Moyai now passes the Githubie repository ID, not the Moyai project name, as the release `project`.

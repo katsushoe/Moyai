@@ -12,6 +12,7 @@ internal sealed class GithubieOwnerContract
         ["github_repository_diff"] = "repository_diff",
         ["github_repository_commit"] = "repository_commit",
         ["github_repository_commit_selected"] = "repository_commit_selected",
+        ["github_repository_merge"] = "repository_merge",
         ["github_repository_settings_get"] = "repository_settings_read",
         ["github_repository_settings_update"] = "repository_settings_update",
         ["github_repository_stash_push"] = "repository_stash_push",

@@ -1,5 +1,10 @@
 # 変更履歴
 
+## 2.1.1.0
+
+- 明示したブランチ・リモート追跡ブランチ・タグ・commitを、Githubieの`github_repository_merge`経由で現在のローカルブランチへmergeする`repository_merge`（CLI `repository-merge`）を追加しました。期待するブランチ・HEAD・取り込み元SHAの指定が必要で、pushは行いません。明示capability `repository_merge`と`repository.commit`の認可が必要です。
+- 衝突時は何も変更せず、衝突パス一覧付きの`merge_conflict`を返します。Moyaiは衝突を自動解消せず、結果不明時も自動再送しません。BuckettieはProviderへ送らず`provider_capability_missing`を返します。
+
 ## 2.1.0.4
 
 - Githubie経由のリリース公開が`invalid_release`で失敗する不具合を直しました。リリースの`project`に、Moyaiのプロジェクト名ではなくGithubieのリポジトリIDを渡します。

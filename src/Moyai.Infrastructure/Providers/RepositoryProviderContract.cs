@@ -73,6 +73,22 @@ public static class RepositoryProviderContract
                 arguments["expected_source_commit_sha"] = input.ExpectedSourceCommit;
             }
         }
+        if (request.Operation == RepositoryOperation.RepositoryMerge)
+        {
+            if (toolPrefix != "github") throw new ArgumentException("Local merge contract is not enabled for this Provider.");
+            RepositoryMergeInput input = request.RepositoryMerge ?? throw new ArgumentException("Merge input is required.");
+            input.Validate();
+            arguments["branch"] = input.Branch;
+            arguments["expected_head"] = input.ExpectedHead.ToLowerInvariant();
+            arguments["source_kind"] = input.SourceKind;
+            arguments["source"] = input.Source;
+            arguments["expected_source_sha"] = input.ExpectedSourceSha.ToLowerInvariant();
+            arguments["fast_forward"] = input.FastForward;
+            if (input.Message is not null) arguments["message"] = input.Message;
+            if (input.Resolutions is { Count: > 0 })
+                arguments["resolutions"] = input.Resolutions.Select(static item => new Dictionary<string, string?> { ["path"] = item.Path, ["choice"] = item.Choice, ["content"] = item.Content }).ToArray();
+            return arguments;
+        }
         if (request.Operation == RepositoryOperation.SettingsUpdate) arguments["changes"] = request.SettingsChanges?.Values ?? throw new ArgumentException("Settings changes are required.", nameof(request));
         if (request.Operation == RepositoryOperation.PullRequestCreate)
         {
@@ -165,6 +181,17 @@ public static class RepositoryProviderContract
             using JsonDocument document = JsonDocument.Parse(output);
             JsonElement data = document.RootElement.GetProperty("data");
             return data.TryGetProperty("local_branch_create", out JsonElement supported) && supported.ValueKind == JsonValueKind.True;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException) { return false; }
+    }
+
+    /// <summary>ローカルmergeの明示capabilityだけを受理し、PRマージやcommitの能力から推測しません。</summary>
+    public static bool SupportsRepositoryMerge(string? output)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(output ?? "null");
+            return document.RootElement.GetProperty("data").GetProperty("repository_merge").ValueKind == JsonValueKind.True;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException) { return false; }
     }
