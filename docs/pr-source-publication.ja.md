@@ -2,7 +2,7 @@
 
 [English](pr-source-publication.md)
 
-開発候補2.0.4.0で合意済みGithubie Consumer契約を実装しました。未導入・未リリースです。設計判断は[ADR0026](adr/0026-pr-source-publication-consumer.md)を参照してください。
+2.0.4.0で合意済みGithubie Consumer契約を実装し、公開版に含まれています。2026-12-05にMoyai 2.1.0.4とGithubie 2.2.6.0で実GitHub受入に合格しました。設計判断は[ADR0026](adr/0026-pr-source-publication-consumer.md)を参照してください。
 
 list_projectsから登録Projectを選びます。専用MCP pull_request_publish_createの必須入力はproject、sourceBranch、destinationBranch、expectedSourceSha（40桁hex）、title、operationId（D形式UUID）、明示booleanのdraftです。descriptionは任意で省略時空文字です。titleは空白だけ/制御文字を拒否し256文字以内、descriptionは65536文字以内です。source/destinationは異なる明示local branch名で、HEAD・revision・full ref・refspecを受けません。branchの大小文字を保持し、UUID/SHAだけ小文字化します。
 

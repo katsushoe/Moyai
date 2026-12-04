@@ -2,7 +2,7 @@
 
 [日本語](pr-source-publication.ja.md)
 
-Development candidate2.0.4.0 implements the agreed Githubie Consumer contract; it is not installed or publicly released. See [ADR0026](adr/0026-pr-source-publication-consumer.md).
+The agreed Githubie Consumer contract is implemented since 2.0.4.0 and included in public releases. Moyai 2.1.0.4 with Githubie 2.2.6.0 passed acceptance against real GitHub on 2026-12-05. See [ADR0026](adr/0026-pr-source-publication-consumer.md).
 
 Select the registered Project with list_projects. Dedicated MCP pull_request_publish_create requires project, sourceBranch, destinationBranch, expectedSourceSha (40 hex), title, operationId (D-format UUID), and an explicit draft boolean. Optional description defaults to empty. Title accepts1..256 non-control characters excluding whitespace-only; description is at most65536 characters. Source/destination are distinct literal local branch names; no HEAD, revisions, full refs or refspecs. Branch case is significant. UUID and SHA are lower-cased.
 
