@@ -45,6 +45,21 @@ public sealed class ServerControllerTests
     }
 
     [Theory]
+    [InlineData(true, "NotResponding")]
+    [InlineData(false, "Error")]
+    public void StartTimeoutIsNotRespondingWhileTheProcessExists(bool processExists, string expected) =>
+        Assert.Equal(expected, ServerController.StartTimeoutStatus(processExists).State.ToString());
+
+    [Fact]
+    public void RepeatedConfigurationFailureIsLoggedOnlyWhenItsKindChanges()
+    {
+        Assert.True(ServerController.ShouldLogConfigurationFailure(new JsonException("first")));
+        Assert.False(ServerController.ShouldLogConfigurationFailure(new JsonException("again")));
+        Assert.True(ServerController.ShouldLogConfigurationFailure(new FileNotFoundException("other kind")));
+        Assert.True(ServerController.ShouldLogConfigurationFailure(new JsonException("back")));
+    }
+
+    [Theory]
     [InlineData("GET", "/health", true)]
     [InlineData("POST", "/health", false)]
     [InlineData("GET", "/mcp", false)]

@@ -21,12 +21,18 @@ public partial class MainForm : Form
     private Icon? _trayIconImage;
     private bool? _trayIconForLightTaskbar;
     private Color? _trayIconLamp;
+    private readonly System.Windows.Forms.Timer _statusPollTimer = new();
+
+    /// <summary>MCPサーバー状態を読み直してランプへ反映する既定の間隔です。</summary>
+    internal static readonly TimeSpan DefaultStatusPollInterval = TimeSpan.FromSeconds(15);
 
     public MainForm(bool startHostOnLoad) : this(startHostOnLoad, null, checkForUpdates: true) { }
 
     internal MainForm(bool startHostOnLoad, Func<string, Task<string>>? execute, bool checkForUpdates = false,
-        IServerController? serverController = null, Func<bool>? confirmStop = null)
+        IServerController? serverController = null, Func<bool>? confirmStop = null, TimeSpan? statusPollInterval = null)
     {
+        _statusPollTimer.Interval = (int)(statusPollInterval ?? DefaultStatusPollInterval).TotalMilliseconds;
+        _statusPollTimer.Tick += async (_, _) => await PollServerStatusAsync();
         _startHostOnLoad = startHostOnLoad;
         _checkForUpdates = checkForUpdates;
         _host = new TrayHostController(execute ?? RunCliAsync);
@@ -45,6 +51,8 @@ public partial class MainForm : Form
             _resourcesDisposed = true;
             SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
             _trayIconImage?.Dispose();
+            _statusPollTimer.Stop();
+            _statusPollTimer.Dispose();
             _serverLifetime.Cancel();
             _serverLifetime.Dispose();
             _statusLed.Dispose();
@@ -91,6 +99,8 @@ public partial class MainForm : Form
             ExitItem_Click(this, EventArgs.Empty);
             return;
         }
+        // 起動直後の判定が一時的な失敗でも、その後の実際の状態をランプへ反映し続けます。
+        if (!IsDisposed) _statusPollTimer.Start();
         if (_startHostOnLoad) await RunServerOperationAsync(start: true, notify: false);
         else await RefreshServerStatusAsync(notify: false);
         await ExecuteAsync("status");

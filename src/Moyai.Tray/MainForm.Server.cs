@@ -11,6 +11,29 @@ public partial class MainForm
     private ServerStatus? _serverStatus;
     private bool _serverBusy;
     private string? _serverOperation;
+    private bool _statusPollInFlight;
+    private int _statusRevision;
+
+    /// <summary>
+    /// 定期確認でサーバー状態を読み直します。メニューの操作可否は変えず、確認中に利用者の操作が始まった場合は結果を捨てます。
+    /// </summary>
+    private async Task PollServerStatusAsync()
+    {
+        if (!_initialized || _serverBusy || _statusPollInFlight || !_hostControlsEnabled || IsDisposed) return;
+        _statusPollInFlight = true;
+        int revision = _statusRevision;
+        try
+        {
+            ServerStatus status = await _serverController.GetStatusAsync(_serverLifetime.Token);
+            if (IsDisposed || _serverBusy || revision != _statusRevision || status == _serverStatus) return;
+            _serverStatus = status;
+            _statusRevision++;
+            UpdateServerState();
+        }
+        catch (OperationCanceledException) when (_serverLifetime.IsCancellationRequested) { }
+        catch (Exception exception) { Program.LogError(exception); }
+        finally { _statusPollInFlight = false; }
+    }
 
     private bool ConfirmServerStop() => MessageBox.Show(this, TextFor("ServerStopConfirm"), "Moyai",
         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
@@ -21,6 +44,7 @@ public partial class MainForm
     {
         if (_serverBusy || !_hostControlsEnabled || IsDisposed) return;
         _serverBusy = true;
+        _statusRevision++;
         SetHostControls(false);
         try { _serverStatus = await _serverController.GetStatusAsync(_serverLifetime.Token); }
         catch (OperationCanceledException) when (_serverLifetime.IsCancellationRequested) { return; }
@@ -41,6 +65,7 @@ public partial class MainForm
         trayMenu.Close(ToolStripDropDownCloseReason.ItemClicked);
         if (!start && !_confirmStop()) return;
         _serverBusy = true;
+        _statusRevision++;
         _serverOperation = TextFor(start ? "ServerStarting" : "ServerStopping");
         SetHostControls(false);
         try

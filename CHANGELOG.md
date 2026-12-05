@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1.1
+
+- Fixed the tray status lamp staying red after the MCP server had started, for example when the host started slowly after Windows sign-in. The tray now rechecks the server every 15 seconds and updates the lamp and menu without opening the menu.
+- When the server does not report healthy within 20 seconds after the tray starts it, the tray shows "not responding" (yellow) while the server process exists, instead of "error" (red), and records the timeout in `tray-errors.log`. A repeated configuration-read failure is recorded once instead of on every check.
+
 ## 2.1.1.0
 
 - Added `repository_merge` (CLI `repository-merge`), which merges an explicit branch, remote-tracking branch, tag or commit into the current local branch through Githubie's `github_repository_merge`. It requires the expected branch, HEAD and source SHA, never pushes, and needs the explicit `repository_merge` capability and `repository.commit` authorization.
