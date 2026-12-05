@@ -62,16 +62,16 @@ public static class RepositoryProviderResponse
 
     private static RepositoryProviderResult Failure(string operation, string? detail)
     {
-        if (operation is "branch_create_local" or "pull_request_create" or "pull_request_get" or "pull_request_merge" or "branch_protection_get" or "branch_protection_update" or "branch_protection_delete" && !HasTypedError(detail)) return Invalid(operation, detail ?? "Provider returned no error detail.");
+        if (operation is "repository_merge" or "branch_create_local" or "pull_request_create" or "pull_request_get" or "pull_request_merge" or "branch_protection_get" or "branch_protection_update" or "branch_protection_delete" && !HasTypedError(detail)) return Invalid(operation, detail ?? "Provider returned no error detail.");
         return new(false, operation, null, operation switch
         {
-            "branch_create_local" => RepositoryProviderContract.NormalizeLocalBranchError(detail),
+            "repository_merge" or "branch_create_local" => RepositoryProviderContract.NormalizeLocalBranchError(detail),
             "pull_request_create" => RepositoryProviderContract.NormalizeLocalBranchError(detail),
             "pull_request_get" or "pull_request_merge" => RepositoryProviderContract.NormalizeLocalBranchError(detail),
             "branch_protection_get" or "branch_protection_update" or "branch_protection_delete" => RepositoryProviderContract.NormalizeLocalBranchError(detail),
             "branch_switch" => RepositoryProviderContract.NormalizeBranchSwitchError(detail),
             _ => RepositoryProviderContract.NormalizeErrorCode(detail),
-        }, detail, operation is "repository_settings_update" or "branch_switch" or "branch_create_local" or "pull_request_create" or "pull_request_merge" && UnknownOutcome(detail)
+        }, detail, operation is "repository_settings_update" or "repository_merge" or "branch_switch" or "branch_create_local" or "pull_request_create" or "pull_request_merge" && UnknownOutcome(detail)
             || operation is "pull_request_merge" or "branch_protection_update" or "branch_protection_delete" && UnprovenMergeOutcome(detail));
     }
 
@@ -97,7 +97,7 @@ public static class RepositoryProviderResponse
     }
 
     private static RepositoryProviderResult Invalid(string operation, string detail) =>
-        new(false, operation, null, "provider_invalid_response", detail, operation is "repository_settings_update" or "branch_switch" or "branch_create_local" or "pull_request_create" or "pull_request_merge" or "branch_protection_update" or "branch_protection_delete");
+        new(false, operation, null, "provider_invalid_response", detail, operation is "repository_settings_update" or "repository_merge" or "branch_switch" or "branch_create_local" or "pull_request_create" or "pull_request_merge" or "branch_protection_update" or "branch_protection_delete");
 
     private static bool UnprovenMergeOutcome(string? detail)
     {

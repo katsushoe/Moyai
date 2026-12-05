@@ -28,7 +28,7 @@ public static class RepositoryAssertionPolicy
             _ => throw new ProviderAuthenticationException("auth_scope_denied"),
         },
         RepositoryOperation.StashPush or RepositoryOperation.StashApply or RepositoryOperation.StashDrop => "repository.stash.write",
-        RepositoryOperation.Commit or RepositoryOperation.CommitSelected => "repository.commit",
+        RepositoryOperation.Commit or RepositoryOperation.CommitSelected or RepositoryOperation.RepositoryMerge => "repository.commit",
         RepositoryOperation.Push => "repository.push",
         RepositoryOperation.Pull => "repository.pull",
         RepositoryOperation.BranchCreate or RepositoryOperation.BranchDelete or RepositoryOperation.BranchSwitch or RepositoryOperation.BranchCreateLocal => "repository.branch.write",

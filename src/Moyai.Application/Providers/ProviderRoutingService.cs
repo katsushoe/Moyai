@@ -30,7 +30,7 @@ public sealed partial class ProviderRoutingService
     }
 
     /// <summary>Projectに設定されたProviderへ標準Repository操作を委譲します。</summary>
-    public async Task<RepositoryProviderResult> ExecuteAsync(string projectName, RepositoryOperation operation, string? message = null, string? branch = null, string? tag = null, string? source = null, string[]? paths = null, string? stashId = null, string? expectedHead = null, string? patch = null, RepositorySettingsChanges? settingsChanges = null, PullRequestInput? pullRequest = null, PullRequestReadInput? pullRequestRead = null, PullRequestMergeInput? pullRequestMerge = null, BranchProtectionEdit? protectionEdit = null, bool createProtectionIfMissing = false, PullRequestPublicationInput? publication = null, string? publicationOperationId = null, CancellationToken cancellationToken = default)
+    public async Task<RepositoryProviderResult> ExecuteAsync(string projectName, RepositoryOperation operation, string? message = null, string? branch = null, string? tag = null, string? source = null, string[]? paths = null, string? stashId = null, string? expectedHead = null, string? patch = null, RepositorySettingsChanges? settingsChanges = null, PullRequestInput? pullRequest = null, PullRequestReadInput? pullRequestRead = null, PullRequestMergeInput? pullRequestMerge = null, BranchProtectionEdit? protectionEdit = null, bool createProtectionIfMissing = false, PullRequestPublicationInput? publication = null, string? publicationOperationId = null, RepositoryMergeInput? repositoryMerge = null, CancellationToken cancellationToken = default)
     {
         Project project = await _projects.GetRequiredAsync(projectName, cancellationToken).ConfigureAwait(false);
         project.RequireConfiguration("sourcePath", "repositoryUrl", "repositoryProvider");
@@ -38,6 +38,11 @@ public sealed partial class ProviderRoutingService
         bool publicationOperation = operation is RepositoryOperation.PullRequestPublishCreate or RepositoryOperation.PullRequestPublishStatus;
         if (publicationOperation && providerName is not ("githubie" or "githubbie"))
             return Failure(operation, "provider_capability_missing", "Publication is only agreed for Githubie.");
+        if (operation == RepositoryOperation.RepositoryMerge)
+        {
+            if (providerName is not ("githubie" or "githubbie")) return Failure(operation, "provider_capability_missing", "Local merge is only agreed for Githubie.");
+            if (repositoryMerge is null) return Failure(operation, "merge_request_invalid", "Merge input is required.");
+        }
         bool protection = IsBranchProtection(operation);
         if (protection && providerName is not ("githubie" or "githubbie")) return Failure(operation, "provider_capability_missing", "Hosting protection contract is not enabled for this Provider.");
         bool settingsOperation = operation is RepositoryOperation.SettingsGet or RepositoryOperation.SettingsUpdate;
@@ -61,6 +66,7 @@ public sealed partial class ProviderRoutingService
         if (protection && legacy) return Failure(operation, "auth_scope_denied", "Hosting protection requires an authenticated Provider route.");
         if (operation == RepositoryOperation.BranchSwitch && legacy) return Failure(operation, "auth_scope_denied", "Branch switching requires Project-bound assertions.");
         if (operation == RepositoryOperation.BranchCreateLocal && legacy) return Failure(operation, "auth_scope_denied", "Local branch creation requires Project-bound assertions.");
+        if (operation == RepositoryOperation.RepositoryMerge && legacy) return Failure(operation, "auth_scope_denied", "Local merge requires an authenticated Provider route.");
         if (operation == RepositoryOperation.PullRequestCreate && legacy) return Failure(operation, "auth_scope_denied", "PR creation requires Project-bound assertions.");
         if (operation is RepositoryOperation.PullRequestGet or RepositoryOperation.PullRequestMerge && legacy)
             return Failure(operation, "auth_scope_denied", "PR state operations require an authenticated Provider route.");
@@ -89,7 +95,7 @@ public sealed partial class ProviderRoutingService
             try { pullRequest.Validate(); }
             catch (ArgumentException) { return Failure(operation, "pull_request_invalid", "PR input is invalid."); }
         }
-        var request = new RepositoryProviderRequest(project.Name, project.SourcePath, project.RepositoryUrl, project.GitRemoteName, operation, message, tokenValue, branch, tag, project.GitDefaultBranch, project.GitUserName, project.GitUserEmail, source, project.Id, Guid.NewGuid().ToString("N"), !legacy && !ownerAuthentication, paths, stashId, expectedHead, patch, project.ProviderRepositoryId, settingsChanges, pullRequest, ownerAuthentication, pullRequestRead, pullRequestMerge, protectionEdit, createProtectionIfMissing, publication, publicationOperationId);
+        var request = new RepositoryProviderRequest(project.Name, project.SourcePath, project.RepositoryUrl, project.GitRemoteName, operation, message, tokenValue, branch, tag, project.GitDefaultBranch, project.GitUserName, project.GitUserEmail, source, project.Id, Guid.NewGuid().ToString("N"), !legacy && !ownerAuthentication, paths, stashId, expectedHead, patch, project.ProviderRepositoryId, settingsChanges, pullRequest, ownerAuthentication, pullRequestRead, pullRequestMerge, protectionEdit, createProtectionIfMissing, publication, publicationOperationId, repositoryMerge);
         if (publicationOperation)
         {
             string id = publication?.OperationId ?? publicationOperationId ?? "";

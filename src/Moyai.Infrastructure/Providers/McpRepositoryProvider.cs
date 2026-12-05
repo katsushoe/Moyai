@@ -61,6 +61,14 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         bool settings = request.Operation is RepositoryOperation.SettingsGet or RepositoryOperation.SettingsUpdate;
         bool branchSwitch = request.Operation == RepositoryOperation.BranchSwitch;
         bool localBranchCreate = request.Operation == RepositoryOperation.BranchCreateLocal;
+        bool repositoryMerge = request.Operation == RepositoryOperation.RepositoryMerge;
+        if (repositoryMerge)
+        {
+            if (_options.ToolPrefix != "github")
+                return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Local merge has no agreed tool contract for this Provider; operation not dispatched.");
+            try { (request.RepositoryMerge ?? throw new ArgumentException("Merge input is required.")).Validate(); }
+            catch (ArgumentException exception) { return new(false, request.Operation.ContractName(), null, "merge_request_invalid", exception.Message); }
+        }
         bool prCreate = request.Operation == RepositoryOperation.PullRequestCreate;
         bool prState = request.Operation is RepositoryOperation.PullRequestGet or RepositoryOperation.PullRequestMerge;
         bool protection = IsProtection(request.Operation);
@@ -77,8 +85,8 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         }
         if (localBranchCreate && !string.Equals(_options.ToolPrefix, "github", StringComparison.OrdinalIgnoreCase))
             return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Local branch creation has no agreed tool contract for this Provider; operation not dispatched.");
-        if ((branchSwitch || localBranchCreate) && !request.UseAssertion && !request.UseWindowsOwnerAuthentication)
-            return new(false, request.Operation.ContractName(), null, "auth_scope_denied", "Branch switching requires Project-bound assertions.");
+        if ((branchSwitch || localBranchCreate || repositoryMerge) && !request.UseAssertion && !request.UseWindowsOwnerAuthentication)
+            return new(false, request.Operation.ContractName(), null, "auth_scope_denied", "This local branch operation requires an authenticated Provider route.");
         if (settings && ((!request.UseAssertion && !request.UseWindowsOwnerAuthentication) || _options.ToolPrefix is not ("github" or "bitbucket")))
             return new(false, request.Operation.ContractName(), null, "auth_scope_denied", "Settings require an agreed Project-bound Provider route.");
         bool settingsDispatched = false;
@@ -148,6 +156,13 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
                 if (!RepositoryProviderContract.SupportsLocalBranchCreate(capabilities.Output))
                     return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Local branch creation capability was not advertised; operation not dispatched.");
             }
+            if (repositoryMerge)
+            {
+                RepositoryProviderResult capabilities = await ExecuteAsync(request with { Operation = RepositoryOperation.ProviderCapabilities, RepositoryMerge = null, OperationId = Guid.NewGuid().ToString("N") }, cancellationToken).ConfigureAwait(false);
+                if (!capabilities.Ok) return capabilities with { Operation = request.Operation.ContractName() };
+                if (!RepositoryProviderContract.SupportsRepositoryMerge(capabilities.Output))
+                    return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Local merge capability was not advertised; operation not dispatched.");
+            }
             if (prCreate)
             {
                 RepositoryProviderResult capabilities = await ExecuteAsync(request with { Operation = RepositoryOperation.ProviderCapabilities, PullRequest = null, OperationId = Guid.NewGuid().ToString("N") }, cancellationToken).ConfigureAwait(false);
@@ -187,7 +202,7 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
             await using var transport = new HttpClientTransport(transportOptions, httpClient);
             await using McpClient client = await McpClient.CreateAsync(transport, cancellationToken: cancellationToken).ConfigureAwait(false);
             IReadOnlyDictionary<string, object?> arguments = RepositoryProviderContract.Arguments(_options.ToolPrefix, request, supportsRemoteResolution);
-            settingsDispatched = settings || publication || branchSwitch || localBranchCreate || prCreate || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation);
+            settingsDispatched = settings || publication || branchSwitch || localBranchCreate || repositoryMerge || prCreate || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation);
             CallToolResult result = await client.CallToolAsync(toolName, arguments, cancellationToken: cancellationToken).ConfigureAwait(false);
             RepositoryProviderResult parsed = RepositoryProviderResponse.Parse(request.Operation, result);
             parsed = parsed with { Output = connection.Redact(parsed.Output), ErrorMessage = connection.Redact(parsed.ErrorMessage) };
@@ -202,9 +217,9 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         {
             return new(false, request.Operation.ContractName(), null, exception.Code, exception.Code, DynamicOutcomeUnknown());
         }
-        catch (OperationCanceledException) when (_options.UsesUserHost || settings || publication || branchSwitch || localBranchCreate || prCreate || prState || protection)
+        catch (OperationCanceledException) when (_options.UsesUserHost || settings || publication || branchSwitch || localBranchCreate || repositoryMerge || prCreate || prState || protection)
         {
-            return new(false, request.Operation.ContractName(), null, "provider_unavailable", "Provider transport cancelled.", DynamicOutcomeUnknown() || settingsDispatched && (request.Operation == RepositoryOperation.SettingsUpdate || branchSwitch || localBranchCreate || prCreate || publication || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation)));
+            return new(false, request.Operation.ContractName(), null, "provider_unavailable", "Provider transport cancelled.", DynamicOutcomeUnknown() || settingsDispatched && (request.Operation == RepositoryOperation.SettingsUpdate || branchSwitch || localBranchCreate || repositoryMerge || prCreate || publication || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation)));
         }
         catch (ProviderAuthenticationException exception)
         {
@@ -218,11 +233,11 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         catch (Exception exception) when (exception is HttpRequestException or TimeoutException
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            return new RepositoryProviderResult(false, RepositoryProviderContract.OperationName(request.Operation), null, "provider_unavailable", request.UseAssertion || _options.UsesUserHost ? "Provider transport failed; operation outcome may be unknown." : exception.Message, DynamicOutcomeUnknown() || settingsDispatched && (request.Operation == RepositoryOperation.SettingsUpdate || branchSwitch || localBranchCreate || prCreate || publication || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation)));
+            return new RepositoryProviderResult(false, RepositoryProviderContract.OperationName(request.Operation), null, "provider_unavailable", request.UseAssertion || _options.UsesUserHost ? "Provider transport failed; operation outcome may be unknown." : exception.Message, DynamicOutcomeUnknown() || settingsDispatched && (request.Operation == RepositoryOperation.SettingsUpdate || branchSwitch || localBranchCreate || repositoryMerge || prCreate || publication || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation)));
         }
         catch (ModelContextProtocol.McpException exception)
         {
-            return request.UseAssertion || _options.UsesUserHost ? new RepositoryProviderResult(false, request.Operation.ContractName(), null, "provider_operation_failed", "Provider protocol failure; operation outcome may be unknown.", DynamicOutcomeUnknown() || settingsDispatched && (request.Operation == RepositoryOperation.SettingsUpdate || branchSwitch || localBranchCreate || prCreate || publication || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation))) : Failure(request.Operation, exception.Message);
+            return request.UseAssertion || _options.UsesUserHost ? new RepositoryProviderResult(false, request.Operation.ContractName(), null, "provider_operation_failed", "Provider protocol failure; operation outcome may be unknown.", DynamicOutcomeUnknown() || settingsDispatched && (request.Operation == RepositoryOperation.SettingsUpdate || branchSwitch || localBranchCreate || repositoryMerge || prCreate || publication || request.Operation == RepositoryOperation.PullRequestMerge || IsProtectionMutation(request.Operation))) : Failure(request.Operation, exception.Message);
         }
         finally { connection?.Dispose(); }
     }

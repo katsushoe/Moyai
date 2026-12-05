@@ -253,6 +253,11 @@ public sealed class MoyaiTools(ProjectService projects, ProjectQueryService quer
     [McpServerTool(Name = "branch_switch", Destructive = true), Description("Switches to an existing local branch through the configured Provider with repository.branch.write. Requires explicit capability and a clean working tree; never fetches or creates branches.")]
     public Task<RepositoryProviderResult> BranchSwitch(string project, string branch, CancellationToken cancellationToken = default) => WithConfigurationErrors(() => routing.ExecuteAsync(project, RepositoryOperation.BranchSwitch, branch: branch, cancellationToken: cancellationToken));
 
+    /// <summary>現在のローカルbranchへ明示した取り込み元をmergeし、pushや衝突の自動解消は行いません。</summary>
+    [McpServerTool(Name = "repository_merge", Destructive = true), Description("Merges an explicit source into the currently checked-out local branch through Githubie; never pushes. branch, expectedHead and expectedSourceSha must match the actual state. sourceKind: branch, remote_branch (for example origin/main), tag or commit. fastForward: allow, never or only. A conflict changes nothing and returns merge_conflict with the conflicted paths in error.candidates; supply resolutions (path, choice current/source/content, content = full resolved text) for every conflicted path to commit. Protected branches are rejected. If resultUnknown is true, read repository_status before another request.")]
+    public Task<RepositoryProviderResult> RepositoryMerge(string project, string branch, string expectedHead, string sourceKind, string source, string expectedSourceSha, string fastForward, string? message = null, RepositoryMergeResolution[]? resolutions = null, CancellationToken cancellationToken = default) =>
+        WithConfigurationErrors(() => routing.ExecuteMergeAsync(project, new(branch, expectedHead, sourceKind, source, expectedSourceSha, fastForward, message, resolutions), cancellationToken));
+
     [McpServerTool(Name = "tag_create"), Description("Creates a tag through the Project Repository Provider.")]
     public Task<RepositoryProviderResult> TagCreate(string project, string tag, string source, CancellationToken cancellationToken = default) => WithConfigurationErrors(() => routing.ExecuteAsync(project, RepositoryOperation.TagCreate, tag: tag, source: source, cancellationToken: cancellationToken));
 
