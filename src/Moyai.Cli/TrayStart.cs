@@ -33,9 +33,17 @@ public static class TrayStart
         _ => throw new ArgumentException("--start-host must be true or false."),
     };
 
-    /// <summary>トレイを待たずに起動します。トレイの多重起動はトレイ側の単一インスタンス制御が防ぎます。</summary>
-    public static int Start(string trayPath, bool startHost, Func<ProcessStartInfo, Process?>? start = null)
+    /// <summary>
+    /// トレイを待たずに起動します。トレイの多重起動はトレイ側の単一インスタンス制御が防ぎます。
+    /// 管理者権限で動いている場合（管理者権限で起動されたインストーラーから呼ばれた場合など）は、
+    /// トレイとホストが管理者権限にならないよう、デスクトップと同じ通常権限で起動します。
+    /// </summary>
+    public static int Start(string trayPath, bool startHost, Func<ProcessStartInfo, Process?>? start = null,
+        Func<bool>? isElevated = null, Func<string, IReadOnlyList<string>, string, int>? startAsDesktopUser = null)
     {
+        string workingDirectory = Path.GetDirectoryName(trayPath)!;
+        if ((isElevated ?? DesktopUserProcess.IsElevated)())
+            return (startAsDesktopUser ?? DesktopUserProcess.Start)(trayPath, ArgumentsFor(startHost), workingDirectory);
         var info = new ProcessStartInfo(trayPath)
         {
             UseShellExecute = false,

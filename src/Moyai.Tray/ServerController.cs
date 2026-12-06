@@ -19,6 +19,8 @@ internal sealed class ServerController(string configPath, string serverPath) : I
 {
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
     { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = 65536 };
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(20);
+    private static string? _lastConfigurationFailure;
 
     internal static Uri ResolveHealthUri(string path)
     {
@@ -29,13 +31,25 @@ internal sealed class ServerController(string configPath, string serverPath) : I
             if (document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty("serverUrl", out var value) && value.ValueKind == JsonValueKind.String)
                 serverUrl = value.GetString() ?? serverUrl;
+            _lastConfigurationFailure = null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-        { Program.LogError(exception); }
+        {
+            // 定期確認で同じ失敗を繰り返し記録しないよう、種類が変わった時だけ記録します。
+            if (ShouldLogConfigurationFailure(exception)) Program.LogError(exception);
+        }
         if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out var uri) || !uri.IsLoopback
             || uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0)
             uri = new Uri(new MoyaiSettings().ServerUrl);
         return new UriBuilder(uri.Scheme, uri.Host, uri.Port, "/health").Uri;
+    }
+
+    internal static bool ShouldLogConfigurationFailure(Exception exception)
+    {
+        string key = exception.GetType().FullName + ":" + exception.HResult.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (key == _lastConfigurationFailure) return false;
+        _lastConfigurationFailure = key;
+        return true;
     }
 
     internal static ServerStatus ClassifyHealth(int statusCode, string body)
@@ -72,7 +86,7 @@ internal sealed class ServerController(string configPath, string serverPath) : I
     public async Task<ServerStatus> StartAsync(CancellationToken cancellationToken = default)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        timeout.CancelAfter(StartTimeout);
         try
         {
             var current = await GetStatusAsync(timeout.Token).ConfigureAwait(false);
@@ -99,8 +113,15 @@ internal sealed class ServerController(string configPath, string serverPath) : I
                 await Task.Delay(500, timeout.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return new(ServerState.Error); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            Program.LogError(new TimeoutException($"The Moyai MCP server did not report healthy within {StartTimeout.TotalSeconds:0} seconds after start."));
+            return await Task.Run(() => StartTimeoutStatus(HasServerProcess()), cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    /// <summary>起動待ちが時間切れになった時の状態です。プロセスが残っていれば起動途中の可能性があるため、エラーではなく応答なしとします。</summary>
+    internal static ServerStatus StartTimeoutStatus(bool processExists) => new(processExists ? ServerState.NotResponding : ServerState.Error);
 
     public async Task<ServerStatus> StopAsync(CancellationToken cancellationToken = default)
     {

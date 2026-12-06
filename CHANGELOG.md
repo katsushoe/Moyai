@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1.2
+
+- Fixed the tray status lamp staying red after the MCP server had started, for example when the host started slowly after Windows sign-in. The tray now rechecks the server every 15 seconds and updates the lamp and menu without opening the menu.
+- When the server does not report healthy within 20 seconds after the tray starts it, the tray shows "not responding" (yellow) while the server process exists, instead of "error" (red), and records the timeout in `tray-errors.log`. A repeated configuration-read failure is recorded once instead of on every check.
+- Fixed the tray and MCP host running with administrator rights after setup restarted them, when setup itself was started with administrator rights. Normal command-line tools such as `moyaictl host stop` were then denied. Setup now starts the tray with the same normal rights as the Windows desktop.
+
 ## 2.1.1.0
 
 - Added `repository_merge` (CLI `repository-merge`), which merges an explicit branch, remote-tracking branch, tag or commit into the current local branch through Githubie's `github_repository_merge`. It requires the expected branch, HEAD and source SHA, never pushes, and needs the explicit `repository_merge` capability and `repository.commit` authorization.

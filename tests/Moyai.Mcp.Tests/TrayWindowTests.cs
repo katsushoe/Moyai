@@ -106,6 +106,34 @@ public sealed class TrayWindowTests
         server.HideDropDown();
     });
 
+    [Fact]
+    public void LampFollowsExternalStateWithoutOpeningTheMenu() => RunOnSta(async () =>
+    {
+        bool running = false;
+        int startClicks = 0;
+        var controller = new FakeServer(action =>
+        {
+            if (action == "start") startClicks++;
+            return Task.FromResult(running ? Running : "{\"ok\":true,\"status\":\"not_running\"}");
+        });
+        using var form = Fixture(_ => Task.FromResult(Running), controller, TimeSpan.FromMilliseconds(50));
+        form.Show();
+        await UntilAsync(() => !form.Visible);
+        var server = Item(Menu(form), "serverItem");
+        var stop = Assert.IsType<ToolStripMenuItem>(server.DropDownItems["stopItem"]);
+        var start = Assert.IsType<ToolStripMenuItem>(server.DropDownItems["startItem"]);
+        Assert.False(stop.Enabled);
+
+        running = true;
+        await UntilAsync(() => stop.Enabled && !start.Enabled);
+        Assert.True(Assert.IsType<System.Drawing.Bitmap>(server.Image).GetPixel(8, 8).G > Assert.IsType<System.Drawing.Bitmap>(server.Image).GetPixel(8, 8).R);
+
+        running = false;
+        await UntilAsync(() => start.Enabled && !stop.Enabled);
+        Assert.Equal(0, startClicks);
+        Assert.False(server.DropDown.Visible);
+    });
+
     [Theory]
     [InlineData("stopping")]
     [InlineData("unavailable")]
@@ -231,8 +259,9 @@ public sealed class TrayWindowTests
         Assert.False(form.IsDisposed);
     });
 
-    private static MainForm Fixture(Func<string, Task<string>> execute, IServerController? controller = null) =>
-        new(false, execute, serverController: controller ?? new FakeServer(_ => Task.FromResult(Running)), confirmStop: () => true)
+    private static MainForm Fixture(Func<string, Task<string>> execute, IServerController? controller = null, TimeSpan? statusPollInterval = null) =>
+        new(false, execute, serverController: controller ?? new FakeServer(_ => Task.FromResult(Running)), confirmStop: () => true,
+            statusPollInterval: statusPollInterval)
         {
             StartPosition = FormStartPosition.Manual,
             Location = new System.Drawing.Point(-20000, -20000)
