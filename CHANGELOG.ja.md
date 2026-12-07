@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.1.3
+
+- 一度も公開していない下書きのReleaseをSoft Deleteする`release_delete_draft`（CLI `release-delete-draft`）を追加しました。これまで下書きは削除できませんでした（`draft`から`withdrawn`へは遷移できず、Provider側にReleaseがないと`release_withdraw`も失敗するため）。Providerは呼び出さず、`draft`以外の状態は拒否します。期待revisionを使い、`release_deleted`イベントを記録します。同じVersionは再作成できません。
+
 ## 2.1.1.2
 
 - MCPサーバーが起動しているのに、トレイの状態ランプが赤のまま残る不具合を直しました（Windowsサインイン直後にホストの起動が遅れた場合など）。トレイは15秒ごとにサーバーの状態を確認し、メニューを開かなくてもランプとメニューを更新します。

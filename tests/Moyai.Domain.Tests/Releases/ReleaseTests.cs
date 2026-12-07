@@ -76,6 +76,48 @@ public sealed class ReleaseTests
         Assert.Equal(ReleaseStatus.Failed, release.Status);
     }
 
+    [Fact]
+    public void DeleteDraftWhenDraftSetsDeletedAtAndIncrementsRevision()
+    {
+        var time = new FixedTimeProvider(new DateTimeOffset(2026, 12, 8, 0, 0, 0, TimeSpan.Zero));
+        Release release = Release.Create(Guid.NewGuid(), "0.9.1", ReleaseChannel.Stable, null, time);
+
+        release.DeleteDraft(time);
+
+        Assert.Equal(time.GetUtcNow(), release.DeletedAt);
+        Assert.Equal(time.GetUtcNow(), release.UpdatedAt);
+        Assert.Equal(ReleaseStatus.Draft, release.Status);
+        Assert.Equal(2, release.Revision);
+    }
+
+    [Fact]
+    public void DeleteDraftWhenNotDraftThrowsAndKeepsRelease()
+    {
+        var time = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        Release release = Release.Create(Guid.NewGuid(), "1.0.0", ReleaseChannel.Stable, null, time);
+        release.TransitionTo(ReleaseStatus.Planned, time);
+
+        var exception = Assert.Throws<ReleaseNotDeletableException>(() => release.DeleteDraft(time));
+
+        Assert.Equal(ReleaseStatus.Planned, exception.Status);
+        Assert.False(exception.AlreadyDeleted);
+        Assert.Null(release.DeletedAt);
+        Assert.Equal(2, release.Revision);
+    }
+
+    [Fact]
+    public void DeleteDraftWhenAlreadyDeletedThrows()
+    {
+        var time = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        Release release = Release.Create(Guid.NewGuid(), "1.0.0", ReleaseChannel.Stable, null, time);
+        release.DeleteDraft(time);
+
+        var exception = Assert.Throws<ReleaseNotDeletableException>(() => release.DeleteDraft(time));
+
+        Assert.True(exception.AlreadyDeleted);
+        Assert.Equal(2, release.Revision);
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset value) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => value;

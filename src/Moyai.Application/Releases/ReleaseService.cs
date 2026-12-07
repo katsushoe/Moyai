@@ -64,6 +64,18 @@ public sealed class ReleaseService
         return release;
     }
 
+    /// <summary>Provider側に存在しないDraftをSoft Deleteします。Providerは呼び出しません。</summary>
+    public async Task<Release> DeleteDraftAsync(DeleteDraftReleaseCommand command, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        Release release = await GetAsync(command.Project, command.Version, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (release.Revision != command.ExpectedRevision) throw new RevisionConflictException(command.ExpectedRevision);
+        string before = JsonSerializer.Serialize(release);
+        release.DeleteDraft(_timeProvider);
+        await _releases.UpdateAsync(release, command.ExpectedRevision, Event(release, "release_deleted", command.ActorType, command.ActorName, before), cancellationToken).ConfigureAwait(false);
+        return release;
+    }
+
     private async Task<Moyai.Domain.Projects.Project> GetProjectAsync(string name, CancellationToken cancellationToken) =>
         await _projects.GetRequiredAsync(name, cancellationToken).ConfigureAwait(false);
 

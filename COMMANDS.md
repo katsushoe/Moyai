@@ -98,7 +98,7 @@ Provider authentication administration: `assertion-key-prepare`, `assertion-key-
 | Collaboration | `relation-add/remove/list`, `comment-add/list`, `task-link-add/remove/list`, `commit-link-add/remove/list` | Persistent WorkItem collaboration records |
 | Repository | `repository-status`, `repository-diff`, `repository-commit`, `repository-push`, `repository-pull` | Provider-routed Git operations |
 | Token | `token-issue`, `token-rotate`, `token-revoke`, `token-cleanup` | Internal service authentication |
-| Release | `release-create/get/list/update/transition`, `release-add/remove/list-items`, `release-add/remove/list-artifacts`, `release-prepare/mark-ready/publish/retry/withdraw`, `release-latest/overview` | Release state, contents, and publishing |
+| Release | `release-create/get/list/update/transition/delete-draft`, `release-add/remove/list-items`, `release-add/remove/list-artifacts`, `release-prepare/mark-ready/publish/retry/withdraw`, `release-latest/overview` | Release state, contents, and publishing |
 | Build | `build`, `build-start`, `build-get`, `build-list`, `build-artifacts`, `build-clean` | Tracked build execution and artifacts |
 | Deployment | `deployment-target-get/update`, `deploy/start/get/list/status/retry/rollback` | Tracked Local and KelpieSSH deployment |
 
@@ -183,6 +183,7 @@ Missing Project, stale revision, invalid ID, omitted ID without clear, or simult
 - `release-get` / `release-list`: read Release state; `--include-deleted` includes soft-deleted rows.
 - `release-update`: requires `--version --channel --expected-revision`; accepts `--tag-name --commit-hash --notes --planned-at`.
 - `release-transition`: requires `--version --next-status --expected-revision` and follows the v1 Release workflow.
+- `release-delete-draft`: requires `--project --version --expected-revision --actor-type --actor-name`; soft deletes a release that is still `draft` and records `release_deleted`. It never calls the repository Provider. Any other status is rejected with an error that names the current status and changes nothing; withdraw a released version with `release-withdraw` instead. The deleted row stays visible with `--include-deleted`, and the same version cannot be created again.
 - `release-add-item`: requires `--project --version --work-item-key --relation --actor-type --actor-name`; relation is `includes`, `fixes`, `implements`, or `resolves`. Remove requires `--relation-id`; list requires `--project --version`.
 - `release-add-artifact`: requires `--project --version --name --artifact-type --platform --architecture --file-name --actor-type --actor-name`; optional metadata is `--build-artifact-id --file-path --download-url --file-size --sha256 --signature-path --signature-url`. Remove requires `--artifact-id`; list requires `--project --version`. File content is not stored.
 - `release-prepare` / `release-mark-ready`: require `--project --version --expected-revision --actor-type --actor-name` and move `planned -> preparing -> ready`.

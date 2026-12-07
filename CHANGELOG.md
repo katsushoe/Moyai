@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1.3
+
+- Added `release_delete_draft` (CLI `release-delete-draft`), which soft deletes a draft release that was never published. A draft could not be removed before: `draft` cannot move to `withdrawn`, and `release_withdraw` fails when the Provider has no such release. The command never calls the Provider, rejects any status other than `draft`, uses the expected revision, and records a `release_deleted` event. The version cannot be created again.
+
 ## 2.1.1.2
 
 - Fixed the tray status lamp staying red after the MCP server had started, for example when the host started slowly after Windows sign-in. The tray now rechecks the server every 15 seconds and updates the lamp and menu without opening the menu.
