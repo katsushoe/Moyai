@@ -102,7 +102,7 @@ Provider認証管理: `assertion-key-prepare`、`assertion-key-get --kid <id>`�
 | Collaboration | `relation-add/remove/list`、`comment-add/list`、`task-link-add/remove/list`、`commit-link-add/remove/list` | WorkItem連携記録 |
 | Repository | `repository-status`、`repository-diff`、`repository-commit`、`repository-push`、`repository-pull` | Provider経由Git操作 |
 | Token | `token-issue`、`token-rotate`、`token-revoke`、`token-cleanup` | Service認証 |
-| Release | `release-create/get/list/update/transition`、`release-add/remove/list-items`、`release-add/remove/list-artifacts`、`release-prepare/mark-ready/publish/retry/withdraw`、`release-latest/overview` | Release状態、内容、公開 |
+| Release | `release-create/get/list/update/transition/delete-draft`、`release-add/remove/list-items`、`release-add/remove/list-artifacts`、`release-prepare/mark-ready/publish/retry/withdraw`、`release-latest/overview` | Release状態、内容、公開 |
 | Build | `build`、`build-start`、`build-get`、`build-list`、`build-artifacts`、`build-clean` | 追跡可能なBuild実行とArtifact |
 | Deployment | `deployment-target-get/update`、`deploy/start/get/list/status/retry/rollback` | Local／KelpieSSH Deployの追跡管理 |
 
@@ -171,6 +171,8 @@ Provider本文の`ok:false`はMCPの`isError`がfalse／未指定でも失敗で
 ### Lifecycle commands
 
 `release-create`は`--version --channel`、`release-update`は`--version --channel --expected-revision`、`release-transition`は`--version --next-status --expected-revision`を必須とします。`release-get`と`release-list`はRelease状態を取得します。
+
+`release-delete-draft`は`--project --version --expected-revision --actor-type --actor-name`が必須です。状態が`draft`のReleaseだけをSoft Deleteし、`release_deleted`を記録します。リポジトリProviderは呼び出しません。それ以外の状態は、現在の状態を示すエラーで拒否し、何も変更しません。公開済みのVersionは`release-withdraw`で取り下げてください。削除した行は`--include-deleted`で参照でき、同じVersionは再作成できません。
 
 `release-add-item`は`--project --version --work-item-key --relation --actor-type --actor-name`が必須です。relationは`includes`、`fixes`、`implements`、`resolves`です。削除は`--relation-id`、一覧は`--project --version`を指定します。
 

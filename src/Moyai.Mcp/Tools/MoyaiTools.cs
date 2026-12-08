@@ -300,6 +300,13 @@ public sealed class MoyaiTools(ProjectService projects, ProjectQueryService quer
     [McpServerTool(Name = "release_transition"), Description("Transitions a release according to the v1 release workflow.")]
     public Task<Release> ReleaseTransition(string project, string version, ReleaseStatus nextStatus, long expectedRevision, string actorType, string actorName, CancellationToken cancellationToken = default) => releases.TransitionAsync(new TransitionReleaseCommand(project, version, nextStatus, expectedRevision, actorType, actorName), cancellationToken);
 
+    [McpServerTool(Name = "release_delete_draft", Destructive = true), Description("Soft deletes a draft release that was never published, using optimistic concurrency. Does not call the repository Provider. Releases in any other status are rejected; withdraw a released version instead. The version cannot be created again.")]
+    public async Task<Release> ReleaseDeleteDraft(string project, string version, long expectedRevision, string actorType, string actorName, CancellationToken cancellationToken = default)
+    {
+        try { return await releases.DeleteDraftAsync(new DeleteDraftReleaseCommand(project, version, expectedRevision, actorType, actorName), cancellationToken).ConfigureAwait(false); }
+        catch (Exception exception) when (exception is ReleaseNotDeletableException or ReleaseNotFoundException or RevisionConflictException or ProjectNotFoundException) { throw new ModelContextProtocol.McpException(exception.Message); }
+    }
+
     [McpServerTool(Name = "release_add_item"), Description("Adds a WorkItem to a Release with a typed relation.")]
     public Task<ReleaseWorkItem> ReleaseAddItem(string project, string version, string workItemKey, string relation, string actorType, string actorName, CancellationToken cancellationToken = default) => releaseContent.AddItemAsync(new AddReleaseItemCommand(project, version, workItemKey, relation, actorType, actorName), cancellationToken);
 

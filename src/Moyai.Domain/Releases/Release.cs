@@ -82,6 +82,16 @@ public sealed class Release
         Revision++;
     }
 
+    /// <summary>Provider側へ公開されていないDraftをSoft Deleteします。</summary>
+    public void DeleteDraft(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        if (Status != ReleaseStatus.Draft || DeletedAt is not null) throw new ReleaseNotDeletableException(Status, DeletedAt is not null);
+        DeletedAt = timeProvider.GetUtcNow();
+        UpdatedAt = DeletedAt.Value;
+        Revision++;
+    }
+
     private void Touch(TimeProvider timeProvider)
     {
         UpdatedAt = timeProvider.GetUtcNow();
