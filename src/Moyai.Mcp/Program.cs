@@ -163,6 +163,7 @@ static async Task<int> RunAsync(string[] arguments)
         builder.Services.AddSingleton<ReleaseOrchestrationService>();
         builder.Services.AddMcpServer(options => options.ServerInstructions = "Before every project operation, call list_projects and select the registered project name that matches the user's conversation context. Do not guess or synthesize project names.")
             .WithHttpTransport(transport => transport.Stateless = true)
+            .WithRequestFilters(filters => filters.AddCallToolFilter(ToolErrorFilter.Create))
             .WithTools<MoyaiTools>()
             .WithTools<DiagnosticTools>()
             .WithTools<AssertionTools>();
