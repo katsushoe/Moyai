@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1.4
+
+- When an MCP tool fails because of invalid input or a Moyai business error (for example a missing release or a disallowed status change), the client now receives the reason as a code and message, such as `invalid_argument: …` or `release_not_found: …`, instead of only the generic "An error occurred invoking …". Unexpected errors still return the generic message so internal details are not exposed.
+
 ## 2.1.1.3
 
 - Added `release_delete_draft` (CLI `release-delete-draft`), which soft deletes a draft release that was never published. A draft could not be removed before: `draft` cannot move to `withdrawn`, and `release_withdraw` fails when the Provider has no such release. The command never calls the Provider, rejects any status other than `draft`, uses the expected revision, and records a `release_deleted` event. The version cannot be created again.

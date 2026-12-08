@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.1.4
+
+- MCPツールが入力の誤りやMoyaiの業務エラー（Releaseが見つからない、状態遷移が許可されない等）で失敗したとき、汎用の「An error occurred invoking …」だけでなく、`invalid_argument: …` や `release_not_found: …` のように理由のコードと説明を返すようにしました。想定外のエラーは、内部情報を出さないよう従来どおり汎用メッセージのままです。
+
 ## 2.1.1.3
 
 - 一度も公開していない下書きのReleaseをSoft Deleteする`release_delete_draft`（CLI `release-delete-draft`）を追加しました。これまで下書きは削除できませんでした（`draft`から`withdrawn`へは遷移できず、Provider側にReleaseがないと`release_withdraw`も失敗するため）。Providerは呼び出さず、`draft`以外の状態は拒否します。期待revisionを使い、`release_deleted`イベントを記録します。同じVersionは再作成できません。
