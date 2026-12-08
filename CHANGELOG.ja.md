@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.1.5
+
+- `branch_create_local`・`branch_create`・`tag_create` の入力エラーで、誤っている引数の名前を正しく示すようにしました。これまでは、ローカルブランチ名の誤りが `(Parameter 'source')` や `(Parameter 'value')` と表示されていました。今後は呼び出し側の引数名（`branch` または `source`）を示します。
+
 ## 2.1.1.4
 
 - MCPツールが入力の誤りやMoyaiの業務エラー（Releaseが見つからない、状態遷移が許可されない等）で失敗したとき、汎用の「An error occurred invoking …」だけでなく、`invalid_argument: …` や `release_not_found: …` のように理由のコードと説明を返すようにしました。想定外のエラーは、内部情報を出さないよう従来どおり汎用メッセージのままです。

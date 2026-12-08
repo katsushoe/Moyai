@@ -91,8 +91,9 @@ public sealed class ProviderRoutingServiceTests
         await using var fixture = new RoutingFixture();
         (ProviderRoutingService service, RecordingProvider provider) = await fixture.CreateAsync(issueToken: true);
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => service.ExecuteAsync("Moyai", RepositoryOperation.BranchCreate, branch: "feature/test", source: source));
+        ArgumentException exception = await Assert.ThrowsAnyAsync<ArgumentException>(() => service.ExecuteAsync("Moyai", RepositoryOperation.BranchCreate, branch: "feature/test", source: source));
 
+        Assert.Equal("source", exception.ParamName);
         Assert.Null(provider.LastRequest);
     }
 
@@ -205,25 +206,27 @@ public sealed class ProviderRoutingServiceTests
     }
 
     [Theory]
-    [InlineData(null, "main")]
-    [InlineData("", "main")]
-    [InlineData("feature/local", null)]
-    [InlineData("feature/local", " ")]
-    [InlineData("feature/local", "HEAD")]
-    [InlineData("feature/local", "HEAD~1")]
-    [InlineData("feature/local", "main^2")]
-    [InlineData("feature/local", "refs/remotes/origin/main")]
-    [InlineData("feature/local", "-main")]
-    [InlineData("feature/local", "part.lock/next")]
-    [InlineData("feature/local", "main//next")]
-    [InlineData("feature/local", "main/.hidden")]
-    [InlineData("bad..branch", "main")]
-    [InlineData("HEAD", "main")]
-    public async Task LocalBranchCreationRejectsInvalidInputsBeforeDispatch(string? branch, string? source)
+    [InlineData(null, "main", "branch")]
+    [InlineData("", "main", "branch")]
+    [InlineData("feature/local", null, "source")]
+    [InlineData("feature/local", " ", "source")]
+    [InlineData("feature/local", "HEAD", "source")]
+    [InlineData("feature/local", "HEAD~1", "source")]
+    [InlineData("feature/local", "main^2", "source")]
+    [InlineData("feature/local", "refs/remotes/origin/main", "source")]
+    [InlineData("feature/local", "-main", "source")]
+    [InlineData("feature/local", "part.lock/next", "source")]
+    [InlineData("feature/local", "main//next", "source")]
+    [InlineData("feature/local", "main/.hidden", "source")]
+    [InlineData("bad..branch", "main", "branch")]
+    [InlineData("HEAD", "main", "branch")]
+    public async Task LocalBranchCreationRejectsInvalidInputsBeforeDispatch(string? branch, string? source, string parameterName)
     {
         await using var fixture = new RoutingFixture();
         (ProviderRoutingService service, RecordingProvider provider) = await fixture.CreateAsync(issueToken: false, legacy: false);
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => service.ExecuteAsync("Moyai", RepositoryOperation.BranchCreateLocal, branch: branch, source: source));
+        ArgumentException exception = await Assert.ThrowsAnyAsync<ArgumentException>(() => service.ExecuteAsync("Moyai", RepositoryOperation.BranchCreateLocal, branch: branch, source: source));
+        // MCPのエラー文に出る引数名が、実際に誤っている引数を指すことを確認します。
+        Assert.Equal(parameterName, exception.ParamName);
         Assert.Equal(0, provider.Calls);
     }
 
