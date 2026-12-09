@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1.5
+
+- Input errors for `branch_create_local`, `branch_create` and `tag_create` now name the argument that is wrong. Before, an invalid local branch name was reported as `(Parameter 'source')` or `(Parameter 'value')`; errors now show `branch` or `source`, matching the argument the caller passed.
+
 ## 2.1.1.4
 
 - When an MCP tool fails because of invalid input or a Moyai business error (for example a missing release or a disallowed status change), the client now receives the reason as a code and message, such as `invalid_argument: …` or `release_not_found: …`, instead of only the generic "An error occurred invoking …". Unexpected errors still return the generic message so internal details are not exposed.

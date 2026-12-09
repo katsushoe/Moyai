@@ -185,14 +185,14 @@ public sealed partial class ProviderRoutingService
         }
         if (operation == RepositoryOperation.StashPush) ArgumentException.ThrowIfNullOrWhiteSpace(message);
         if (operation is RepositoryOperation.BranchCreate or RepositoryOperation.BranchDelete or RepositoryOperation.BranchSwitch) ArgumentException.ThrowIfNullOrWhiteSpace(branch);
-        if (operation == RepositoryOperation.BranchCreate) ValidateBranchSource(source);
+        if (operation == RepositoryOperation.BranchCreate) ValidateBranchSource(source, nameof(source));
         if (operation == RepositoryOperation.BranchCreateLocal)
         {
-            ValidateLocalRef(branch);
-            ValidateLocalRef(source);
+            ValidateLocalRef(branch, nameof(branch));
+            ValidateLocalRef(source, nameof(source));
         }
         if (operation is RepositoryOperation.TagCreate or RepositoryOperation.TagDelete or RepositoryOperation.TagPush) ArgumentException.ThrowIfNullOrWhiteSpace(tag);
-        if (operation == RepositoryOperation.TagCreate) ValidateBranchSource(source);
+        if (operation == RepositoryOperation.TagCreate) ValidateBranchSource(source, nameof(source));
         if (operation == RepositoryOperation.StashPush && message is { Length: > 256 }) throw new ArgumentException("Stash message must be 256 characters or fewer.", nameof(message));
         if (operation is RepositoryOperation.StashApply or RepositoryOperation.StashDrop)
         {
@@ -202,17 +202,18 @@ public sealed partial class ProviderRoutingService
         if (operation == RepositoryOperation.StashPush && paths is { Length: > 128 }) throw new ArgumentException("At most 128 paths may be selected.", nameof(paths));
     }
 
-    private static void ValidateLocalRef(string? value)
+    // parameterNameは、エラー文に呼び出し側の実際の引数名（branch／source）を出すために渡します。
+    private static void ValidateLocalRef(string? value, string parameterName)
     {
-        ValidateBranchSource(value);
+        ValidateBranchSource(value, parameterName);
         if (value is "HEAD" or "@" || value!.StartsWith("refs/", StringComparison.Ordinal)
             || value.Split('/').Any(static part => part.Length == 0 || part.StartsWith('.') || part.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("Use a literal local branch/tag name or a full 40-character commit SHA.", nameof(value));
+            throw new ArgumentException("Use a literal local branch/tag name or a full 40-character commit SHA.", parameterName);
     }
 
-    private static void ValidateBranchSource(string? source)
+    private static void ValidateBranchSource(string? source, string parameterName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(source, parameterName);
         if (source.Length == 40 && source.All(Uri.IsHexDigit)) return;
 
         bool invalid = source.StartsWith('-')
@@ -223,7 +224,7 @@ public sealed partial class ProviderRoutingService
             || source.Contains("@{", StringComparison.Ordinal)
             || source.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)
             || source.Any(static character => char.IsWhiteSpace(character) || "~^:?*[\\".Contains(character, StringComparison.Ordinal));
-        if (invalid) throw new ArgumentException("Branch source must be a literal branch name or a full 40-character commit SHA.", nameof(source));
+        if (invalid) throw new ArgumentException("Branch source must be a literal branch name or a full 40-character commit SHA.", parameterName);
     }
 
     private static string ProviderName(string repositoryProvider) => repositoryProvider switch
