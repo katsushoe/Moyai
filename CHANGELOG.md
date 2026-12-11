@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2.0
+
+- Key and token administration is now CLI only. The MCP tools `assertion_key_prepare`, `assertion_key_activate`, `assertion_key_revoke`, `assertion_protector_rotate`, `assertion_secret_rewrap`, `token_issue`, `token_rotate` and `token_revoke` were removed, so an MCP client (including an AI agent) can no longer change the signing key or receive a Provider token secret. Run the same operations with `moyaictl` (`assertion-key-prepare`, `assertion-key-activate`, `token-issue` and so on); the CLI sends them to the running host over the current-user control pipe. Read-only `assertion_key_get` and `token_cleanup` stay on MCP. If a command's result is lost, the CLI returns `result_unknown`; check the state before repeating. See ADR 0028.
+
 ## 2.1.1.5
 
 - Input errors for `branch_create_local`, `branch_create` and `tag_create` now name the argument that is wrong. Before, an invalid local branch name was reported as `(Parameter 'source')` or `(Parameter 'value')`; errors now show `branch` or `source`, matching the argument the caller passed.

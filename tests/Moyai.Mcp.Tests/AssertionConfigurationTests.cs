@@ -46,7 +46,8 @@ public sealed class AssertionConfigurationTests
     public void KeyManagementToolsExposeOnlyNonSecretInputs()
     {
         MethodInfo[] methods = typeof(AssertionTools).GetMethods().Where(static method => method.GetCustomAttribute<McpServerToolAttribute>() is not null).ToArray();
-        Assert.Equal(6, methods.Length);
+        // 鍵を変更する操作はCLI専用（ADR 0028）で、MCPには参照のassertion_key_getだけが残ります。
+        Assert.Single(methods);
         foreach (MethodInfo method in methods)
         {
             Assert.DoesNotContain(method.GetParameters(), static parameter => parameter.Name is "token" or "assertion" or "password" or "privateKey" or "dek" or "kek");

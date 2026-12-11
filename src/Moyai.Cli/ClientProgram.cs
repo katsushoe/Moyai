@@ -75,6 +75,7 @@ try
             "repository-merge --project <name> --branch <current-branch> --expected-head <full-SHA> --source-kind <branch|remote_branch|tag|commit> --source <name|full-SHA> --expected-source-sha <full-SHA> --fast-forward <allow|never|only> [--message <text>] [--resolutions <JSON-array>]: merge into the current local branch through Githubie without pushing; a conflict changes nothing and returns merge_conflict.\n" +
             "repository-settings-update --project <name> --changes <JSON-object>: update explicit fields with Provider approval; read before retry after unknown outcome.\n" +
             "Githubie settings: pr_publication_source_branches is an exact branch array; pull_request_routes is an array of source_branch/destination_branch objects. Omit to preserve, [] to clear; no automatic local_commit_branches migration.\n" +
+            "Key and token administration (CLI only, not exposed over MCP): token-issue|token-rotate --audience <a> --scopes <s1,s2> --actor-type <t> --actor-name <n> [--expires-at <ISO-8601>]; token-revoke --audience <a> --actor-type <t> --actor-name <n>; assertion-key-prepare; assertion-key-activate --kid <id> --trust-distribution-confirmed true [--overlap-seconds 86400]; assertion-key-revoke --kid <id>; assertion-protector-rotate; assertion-secret-rewrap. They run in the current user's host through the control pipe; if the result is lost, check state before repeating.\n" +
             "Business commands always connect to the current user's host. Management commands use a current-user-only local control pipe.\n" +
             "Provider approval uses the existing human approval flow; business failures (ok=false) return exit code 1 and structured errors on standard error.");
         return 0;
@@ -177,6 +178,8 @@ try
         Console.WriteLine(JsonSerializer.Serialize(ServiceCommands.SetAutostart(autostartAction)));
         return 0;
     }
+    if (UserHostControl.AdministrationCommands.Contains(command))
+        return await AdministrationCommand.ExecuteAsync(command, values, Console.Out, Console.Error);
     MoyaiSettings settings = MoyaiSettings.Load(configPath);
     return await McpCommandClient.ExecuteAsync(settings, command, values, Console.Out, Console.Error);
 }
