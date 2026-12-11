@@ -169,7 +169,8 @@ static async Task<int> RunAsync(string[] arguments)
             .WithTools<AssertionTools>();
 
         builder.Services.AddSingleton<IHostedService>(services => new UserHostControlService(services.GetRequiredService<IHostApplicationLifetime>(), settings.ServerUrl,
-            services.GetRequiredService<ILogger<UserHostControlService>>(), configuration: configurationSnapshot));
+            services.GetRequiredService<ILogger<UserHostControlService>>(), configuration: configurationSnapshot,
+            administration: new HostAdministration(services.GetRequiredService<IAssertionAdministration>(), services.GetRequiredService<ServiceTokenLifecycleService>())));
         await using var app = builder.Build();
         app.UseMiddleware<HealthEndpoint>();
         app.UseMiddleware<UserTokenAuthentication>(settings.ApiToken);

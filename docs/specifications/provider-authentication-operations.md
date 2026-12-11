@@ -52,19 +52,19 @@ Broker APIは`POST /wrap`（`dek`,`context`→`wrapped_dek`,`key_version`）、`
 
 ## 明示初期化・鍵更新
 
-1. `assertion_protector_rotate`でKEKを作成します。OS方式では公開のActive版をDBの`protector_state`へ保存します。KEKは保存しません。`activeKeyVersion`は既存鍵を導入する場合の初期参照だけです。
-2. `assertion_key_prepare`で`next`署名鍵と公開Trust情報を作成します。秘密鍵はレコード単位のEnvelopeへ保存します。
+1. `moyaictl assertion-protector-rotate`でKEKを作成します。OS方式では公開のActive版をDBの`protector_state`へ保存します。KEKは保存しません。`activeKeyVersion`は既存鍵を導入する場合の初期参照だけです。
+2. `moyaictl assertion-key-prepare`で`next`署名鍵と公開Trust情報を作成します。秘密鍵はレコード単位のEnvelopeへ保存します。
 3. 全Providerへ公開JWK、Issuer、有効期間と受理可能な鍵状態を配布します。Providerに登録した鍵の署名検証が可能であることを管理者が確認します。署名側の`next`は発行不可ですが、切替前に検証側を受理可能な`active`状態へ準備します。未配布のProviderがある場合は次へ進みません。
-4. `assertion_key_activate --kid <id> --trust-distribution-confirmed true --overlap-seconds 86400`を実行します。旧鍵は`retiring`となり、Overlap後に`retired`へ移ります。Overlapは360秒以上です。
-5. `assertion_key_get --kid <id>`で公開の最新状態を取得できます。Trust BundleはJSON配列とし、戻り値を`AssertionJson.Options`のsnake_case表現へ変換します。`FileAssertionTrustStore`は毎要求にFileを再読込します。配布Fileは管理者保護と原子的置換が必要です。
-6. KEKの更新は`assertion_protector_rotate`後に`assertion_secret_rewrap`を実行します。暗号文は維持し、検証済みDEKを再Wrapします。更新は版比較で競合を拒否します。
-7. 漏えい時は`assertion_key_revoke --kid <id>`でMoyai側を即時失効させ、同時に各ProviderのTrust Bundleへ失効状態を配布します。配布前のRemote失効完了を主張しないでください。
+4. `moyaictl assertion-key-activate --kid <id> --trust-distribution-confirmed true --overlap-seconds 86400`を実行します。旧鍵は`retiring`となり、Overlap後に`retired`へ移ります。Overlapは360秒以上です。
+5. `assertion_key_get --kid <id>`（MCP、またはCLI `assertion-key-get`）で公開の最新状態を取得できます。Trust BundleはJSON配列とし、戻り値を`AssertionJson.Options`のsnake_case表現へ変換します。`FileAssertionTrustStore`は毎要求にFileを再読込します。配布Fileは管理者保護と原子的置換が必要です。
+6. KEKの更新は`moyaictl assertion-protector-rotate`後に`moyaictl assertion-secret-rewrap`を実行します。暗号文は維持し、検証済みDEKを再Wrapします。更新は版比較で競合を拒否します。
+7. 漏えい時は`moyaictl assertion-key-revoke --kid <id>`でMoyai側を即時失効させ、同時に各ProviderのTrust Bundleへ失効状態を配布します。配布前のRemote失効完了を主張しないでください。
 
-上記はMCP Tool名です。CLIは`moyaictl`の後に`_`を`-`へ変えた名前を使用し、すべて稼働サービスを経由します。秘密を返す鍵Exportコマンドはありません。
+2.1.2.0以降、鍵を変更する手順1・2・4・6・7のコマンドはCLI専用で、MCP Toolにはありません（[ADR 0028](../adr/0028-cli-only-key-and-token-administration.md)）。`moyaictl`が現在ユーザー専用の制御パイプで稼働中のホストへ送ります。応答が失われた場合（`result_unknown`）は、繰り返す前に`assertion-key-get`で状態を確認してください。参照の`assertion_key_get`だけはMCPでも使えます。秘密を返す鍵Exportコマンドはありません。
 
 ## 移行と検証境界
 
-旧Tokenが必要な期間は`mode=legacy`と`legacyStartedAt`,`legacyUntil`を明示します。両日時の差は最大7日で、期間外は拒否します。期限の自動延長はありません。Providerのdual-accept導入後、Moyaiをassertionへ切り替え、動作確認後にProviderの旧受付を停止し、既存`token_revoke`で旧Tokenを削除してください。Providerの移行実装は各担当CRで追跡します。
+旧Tokenが必要な期間は`mode=legacy`と`legacyStartedAt`,`legacyUntil`を明示します。両日時の差は最大7日で、期間外は拒否します。期限の自動延長はありません。Providerのdual-accept導入後、Moyaiをassertionへ切り替え、動作確認後にProviderの旧受付を停止し、既存の`moyaictl token-revoke`（2.1.2.0以降はCLI専用）で旧Tokenを削除してください。Providerの移行実装は各担当CRで追跡します。
 
 MCP bootstrapにAuthorizationを付与せず、実Tool呼び出しだけに新しいJWTを付与します。同一TransportでのTool再送は拒否します。ProviderのCapabilityに含まれない`get_version`と`*_provider_capabilities`はBootstrapとして無Assertionで呼び出します。ProviderがHTTP 401／403で認証を拒否した場合は、通信障害の`provider_unavailable`と区別して`provider_authentication_rejected`を返します（Moyai 1.3.6.0以降）。`auth_assertion_expired`という明示的な業務応答だけを最大1回再試行し、その前にProjectのID・Revision・Provider・Repositoryを再確認します。結果不明、Replay、鍵失効、Policy拒否は自動再実行しません。
 

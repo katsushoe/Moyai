@@ -89,7 +89,7 @@ Host commands are `host start|stop|restart|status`; autostart commands are `auto
 
 ## Command Groups
 
-Provider authentication administration: `assertion-key-prepare`, `assertion-key-get --kid <id>`, `assertion-key-activate --kid <id> --trust-distribution-confirmed true [--overlap-seconds 86400]`, `assertion-key-revoke --kid <id>`, `assertion-protector-rotate`, `assertion-secret-rewrap`. These commands use the service and return public metadata only. See [the operational contract](docs/specifications/provider-authentication-operations.md) for state transitions, failure codes, migration and trust distribution requirements.
+Provider authentication administration: `assertion-key-get --kid <id>` (MCP and CLI) returns public trust metadata only. Since 2.1.2.0 the key-changing commands `assertion-key-prepare`, `assertion-key-activate --kid <id> --trust-distribution-confirmed true [--overlap-seconds 86400]`, `assertion-key-revoke --kid <id>`, `assertion-protector-rotate` and `assertion-secret-rewrap` are CLI only: `moyaictl` sends them to the running host over the current-user control pipe, and they are not MCP tools ([ADR 0028](docs/adr/0028-cli-only-key-and-token-administration.md)). If the CLI reports `result_unknown`, check the key state with `assertion-key-get` before repeating. See [the operational contract](docs/specifications/provider-authentication-operations.md) for state transitions, failure codes, migration and trust distribution requirements.
 
 | Group | Commands | Purpose |
 | :--- | :--- | :--- |
@@ -97,7 +97,7 @@ Provider authentication administration: `assertion-key-prepare`, `assertion-key-
 | Work item | `work-item-list`, `work-item-get`, `work-item-create`, `work-item-update`, `work-item-set-deleted`, `work-item-transition`, `work-item-history`, `item-search` | Work tracking, history, and FTS5 search |
 | Collaboration | `relation-add/remove/list`, `comment-add/list`, `task-link-add/remove/list`, `commit-link-add/remove/list` | Persistent WorkItem collaboration records |
 | Repository | `repository-status`, `repository-diff`, `repository-commit`, `repository-push`, `repository-pull` | Provider-routed Git operations |
-| Token | `token-issue`, `token-rotate`, `token-revoke`, `token-cleanup` | Internal service authentication |
+| Token | `token-issue`, `token-rotate`, `token-revoke` (CLI only), `token-cleanup` | Internal service authentication |
 | Release | `release-create/get/list/update/transition/delete-draft`, `release-add/remove/list-items`, `release-add/remove/list-artifacts`, `release-prepare/mark-ready/publish/retry/withdraw`, `release-latest/overview` | Release state, contents, and publishing |
 | Build | `build`, `build-start`, `build-get`, `build-list`, `build-artifacts`, `build-clean` | Tracked build execution and artifacts |
 | Deployment | `deployment-target-get/update`, `deploy/start/get/list/status/retry/rollback` | Tracked Local and KelpieSSH deployment |
@@ -169,6 +169,8 @@ Missing Project, stale revision, invalid ID, omitted ID without clear, or simult
 - `repository-pull`: `repository-pull --project <name>`; performs the Provider's allowed pull and returns Provider data.
 
 ### Token commands
+
+`token-issue`, `token-rotate` and `token-revoke` are CLI only since 2.1.2.0. They run in the current user's host through the control pipe, so the secret is returned only to the CLI's standard output and never to an MCP client. The host must be running (`moyaictl host start`). `token-cleanup` remains available over MCP.
 
 - `token-issue`: requires `--audience --scopes --actor-type --actor-name`; optional `--expires-at`; scopes are comma-separated; returns the newly issued secret once.
 - `token-rotate`: same arguments as issue; invalidates the prior audience token and returns the replacement once.

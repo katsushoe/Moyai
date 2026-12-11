@@ -77,7 +77,7 @@ Githubie限定の開発中拡張として`local_commit_branches`の配列置換�
 
 合意済みGithubie／Buckettie経路を実装しています。稼働設定への導入と実結合の完了は別条件です。正確な対応能力とAssertion scopeを必要とし、Buckettieは読取でもMoyai連携モードを確認します。読取は共通の登録8項目と上記Githubie限定の追加項目で、作者未設定はnullです。更新の省略は保持、falseは明示値、配列は置換です。空changes・未知項目・null・型不正・不正作者ペアを拒否します。Buckettie固有のpull_request_routesは対象8項目に含めません。policy検証と人の承認はProvider側です。型付き結果はok/operation/project/provider/settings/changedFields/approved/errorで、成功時のproviderはgithubieまたはbuckettieを示し、生応答は返しません。認証・能力・設定エラーと安全な相関IDを保持し、更新成功にはapproved=trueが必須です。更新結果不明はerror.outcome=unknownとし、別の読取で確認してから再更新します。自動更新再試行、Git/稼働設定変更、直接/legacy代替は行いません。[ADR0012](docs/adr/0012-repository-settings-consumer.md)を参照してください.
 
-Provider認証管理: `assertion-key-prepare`、`assertion-key-get --kid <id>`、`assertion-key-activate --kid <id> --trust-distribution-confirmed true [--overlap-seconds 86400]`、`assertion-key-revoke --kid <id>`、`assertion-protector-rotate`、`assertion-secret-rewrap`。すべてサービス経由で公開情報だけを返します。[運用Contract](docs/specifications/provider-authentication-operations.md)に状態遷移・エラー・移行・Trust配布条件を記載しています。
+Provider認証管理: `assertion-key-get --kid <id>`（MCPとCLI）は公開のTrust情報だけを返します。2.1.2.0以降、鍵を変更する `assertion-key-prepare`、`assertion-key-activate --kid <id> --trust-distribution-confirmed true [--overlap-seconds 86400]`、`assertion-key-revoke --kid <id>`、`assertion-protector-rotate`、`assertion-secret-rewrap` はCLI専用です。`moyaictl` が現在ユーザー専用の制御パイプで稼働中のホストへ送り、MCPのToolにはありません（[ADR 0028](docs/adr/0028-cli-only-key-and-token-administration.md)）。CLIが `result_unknown` を返した場合は、繰り返す前に `assertion-key-get` で鍵の状態を確認してください。[運用Contract](docs/specifications/provider-authentication-operations.md)に状態遷移・エラー・移行・Trust配布条件を記載しています。
 
 [English](COMMANDS.md) | [日本語](COMMANDS.ja.md)
 
@@ -101,7 +101,7 @@ Provider認証管理: `assertion-key-prepare`、`assertion-key-get --kid <id>`�
 | Work item | `work-item-list`、`work-item-get`、`work-item-create`、`work-item-update`、`work-item-set-deleted`、`work-item-transition`、`work-item-history`、`item-search` | 作業管理・履歴・FTS5検索 |
 | Collaboration | `relation-add/remove/list`、`comment-add/list`、`task-link-add/remove/list`、`commit-link-add/remove/list` | WorkItem連携記録 |
 | Repository | `repository-status`、`repository-diff`、`repository-commit`、`repository-push`、`repository-pull` | Provider経由Git操作 |
-| Token | `token-issue`、`token-rotate`、`token-revoke`、`token-cleanup` | Service認証 |
+| Token | `token-issue`、`token-rotate`、`token-revoke`（CLI専用）、`token-cleanup` | Service認証 |
 | Release | `release-create/get/list/update/transition/delete-draft`、`release-add/remove/list-items`、`release-add/remove/list-artifacts`、`release-prepare/mark-ready/publish/retry/withdraw`、`release-latest/overview` | Release状態、内容、公開 |
 | Build | `build`、`build-start`、`build-get`、`build-list`、`build-artifacts`、`build-clean` | 追跡可能なBuild実行とArtifact |
 | Deployment | `deployment-target-get/update`、`deploy/start/get/list/status/retry/rollback` | Local／KelpieSSH Deployの追跡管理 |
@@ -166,7 +166,7 @@ Provider本文の`ok:false`はMCPの`isError`がfalse／未指定でも失敗で
 
 ### Token commands
 
-`token-issue`、`token-rotate`、`token-revoke`、`token-cleanup`は内部Service tokenを管理します。発行・rotation時のsecretは一度だけ返されます。
+`token-issue`、`token-rotate`、`token-revoke`、`token-cleanup`は内部Service tokenを管理します。発行・rotation時のsecretは一度だけ返されます。2.1.2.0以降、`token-issue`・`token-rotate`・`token-revoke` はCLI専用で、制御パイプ経由で現在ユーザーのホストが実行します。secretはCLIの標準出力にだけ返り、MCPクライアントへは渡りません。ホストの起動（`moyaictl host start`）が必要です。`token-cleanup` は引き続きMCPでも使えます。
 
 ### Lifecycle commands
 

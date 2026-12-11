@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.2.0
+
+- 鍵とTokenの管理をCLI専用にしました。MCPツールの `assertion_key_prepare`・`assertion_key_activate`・`assertion_key_revoke`・`assertion_protector_rotate`・`assertion_secret_rewrap`・`token_issue`・`token_rotate`・`token_revoke` を削除し、MCPクライアント（AIエージェントを含む）が署名鍵を変更したり、ProviderのTokenのsecretを受け取ったりできないようにしました。同じ操作は `moyaictl`（`assertion-key-prepare`・`assertion-key-activate`・`token-issue` など）で実行します。CLIは現在ユーザー専用の制御パイプで稼働中のホストへ送ります。参照用の `assertion_key_get` と `token_cleanup` はMCPに残します。結果が失われた場合、CLIは `result_unknown` を返すので、状態を確認してから繰り返してください。ADR 0028を参照してください。
+
 ## 2.1.1.5
 
 - `branch_create_local`・`branch_create`・`tag_create` の入力エラーで、誤っている引数の名前を正しく示すようにしました。これまでは、ローカルブランチ名の誤りが `(Parameter 'source')` や `(Parameter 'value')` と表示されていました。今後は呼び出し側の引数名（`branch` または `source`）を示します。
