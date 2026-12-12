@@ -110,6 +110,11 @@ public sealed class RepositoryCreateTransportTests
     {
         Input with { RepositoryId = "" },
         Input with { RepositoryId = "-bad" },
+        Input with { RepositoryId = "1repo" },
+        Input with { RepositoryId = "kotodama-spec-guard" },
+        Input with { RepositoryId = "kotodama_spec" },
+        Input with { RepositoryId = "kotodama.spec" },
+        Input with { RepositoryId = new string('a', 129) },
         Input with { Owner = "kat.sushoe" },
         Input with { Owner = new string('a', 40) },
         Input with { Name = "repo.git" },

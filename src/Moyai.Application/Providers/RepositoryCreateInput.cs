@@ -7,7 +7,10 @@ public sealed record RepositoryCreateInput(string RepositoryId, string Owner, st
     /// <summary>入力形式だけを検証します。</summary>
     public void Validate()
     {
-        RequireIdentifier(RepositoryId, nameof(RepositoryId), 128, allowDot: true);
+        // GithubieのRepository ID形式（^[A-Za-z][A-Za-z0-9]*$、128文字以下）に合わせ、送信前に止めます。
+        if (string.IsNullOrEmpty(RepositoryId) || RepositoryId.Length > 128 || !char.IsAsciiLetter(RepositoryId[0])
+            || !RepositoryId.All(char.IsAsciiLetterOrDigit))
+            throw new ArgumentException("RepositoryId must start with an ASCII letter and contain only ASCII letters and digits (maximum 128 characters).", nameof(RepositoryId));
         RequireIdentifier(Owner, nameof(Owner), 39, allowDot: false);
         RequireIdentifier(Name, nameof(Name), 100, allowDot: true);
         if (Name is "." or ".." || Name.EndsWith(".git", StringComparison.OrdinalIgnoreCase))

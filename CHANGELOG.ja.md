@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.3.1
+
+- `repository_create`は、Githubieが受け付けない`repositoryId`をGithubieへ送る前に拒否するようになりました。IDは英字で始まり、英数字だけ（128文字以内）にしてください。ハイフン・アンダースコア・ドットは使えません。作成には、未登録のIDでも機能一覧を返すGithubie 2.2.6.4以降が必要です。
+
 ## 2.1.3.0
 
 - 登録済みProjectのために、Githubieの`github_repository_create`でGitHubへ新しいリポジトリ（既定はprivate）を作る`repository_create`（CLI `repository-create`）を追加しました。Githubieがホスト上で承認を求めます。`localRoot`を指定すると、Githubieが既存のローカルリポジトリへ`origin`を設定して登録まで行います。成功すると、ProjectへリポジトリURL・Githubie Provider・Provider登録ID・指定時はソースパスを記録します。リポジトリURLが設定済みのProjectは、Githubieへ送らずに拒否します。Githubieのエラー（`repository_already_exists`や`approval_denied`など）はそのまま返します。作成には、未登録のリポジトリIDでも機能一覧を返す版のGithubieが必要です。それより古いGithubieでは、何も作らずに`provider_capability_missing`を返します。ADR 0029を参照してください。

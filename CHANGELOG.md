@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3.1
+
+- `repository_create` now rejects a `repositoryId` that Githubie would refuse, before contacting Githubie: the ID must start with an ASCII letter and contain only ASCII letters and digits (up to 128 characters), so hyphens, underscores and dots are not allowed. Githubie 2.2.6.4 or later reports capabilities for a not-yet-registered ID and is required for creation.
+
 ## 2.1.3.0
 
 - Added `repository_create` (CLI `repository-create`), which creates a new GitHub repository (private by default) for a registered Project through Githubie's `github_repository_create`. Githubie asks for approval on the host. With `localRoot`, Githubie also sets `origin` on the existing local repository and registers it. On success Moyai records the repository URL, the Githubie Provider, the Provider repository ID and the optional source path on the Project. A Project that already has a repository URL is rejected without contacting Githubie, and Githubie's errors (for example `repository_already_exists` or `approval_denied`) are returned as they are. Creation needs the Githubie version that reports capabilities for a not-yet-registered repository ID; with an older Githubie the command returns `provider_capability_missing` without creating anything. See ADR 0029.
