@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3.0
+
+- Added `repository_create` (CLI `repository-create`), which creates a new GitHub repository (private by default) for a registered Project through Githubie's `github_repository_create`. Githubie asks for approval on the host. With `localRoot`, Githubie also sets `origin` on the existing local repository and registers it. On success Moyai records the repository URL, the Githubie Provider, the Provider repository ID and the optional source path on the Project. A Project that already has a repository URL is rejected without contacting Githubie, and Githubie's errors (for example `repository_already_exists` or `approval_denied`) are returned as they are. Creation needs the Githubie version that reports capabilities for a not-yet-registered repository ID; with an older Githubie the command returns `provider_capability_missing` without creating anything. See ADR 0029.
+
 ## 2.1.2.0
 
 - Key and token administration is now CLI only. The MCP tools `assertion_key_prepare`, `assertion_key_activate`, `assertion_key_revoke`, `assertion_protector_rotate`, `assertion_secret_rewrap`, `token_issue`, `token_rotate` and `token_revoke` were removed, so an MCP client (including an AI agent) can no longer change the signing key or receive a Provider token secret. Run the same operations with `moyaictl` (`assertion-key-prepare`, `assertion-key-activate`, `token-issue` and so on); the CLI sends them to the running host over the current-user control pipe. Read-only `assertion_key_get` and `token_cleanup` stay on MCP. If a command's result is lost, the CLI returns `result_unknown`; check the state before repeating. See ADR 0028.
