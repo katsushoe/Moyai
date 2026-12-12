@@ -73,6 +73,26 @@ public static class RepositoryProviderContract
                 arguments["expected_source_commit_sha"] = input.ExpectedSourceCommit;
             }
         }
+        if (request.Operation == RepositoryOperation.RepositoryCreate)
+        {
+            if (toolPrefix != "github") throw new ArgumentException("Repository creation contract is not enabled for this Provider.");
+            RepositoryCreateInput input = request.RepositoryCreate ?? throw new ArgumentException("Repository creation input is required.");
+            input.Validate();
+            arguments["repository"] = input.RepositoryId;
+            arguments["owner"] = input.Owner;
+            arguments["name"] = input.Name;
+            arguments["visibility"] = input.Visibility ?? "private";
+            if (input.Description is not null) arguments["description"] = input.Description;
+            if (input.LocalRoot is not null) arguments["local_root"] = input.LocalRoot;
+            if (input.DevelopBranch is not null) arguments["develop_branch"] = input.DevelopBranch;
+            if (input.MainBranch is not null) arguments["main_branch"] = input.MainBranch;
+            if (input.LocalRoot is not null && !string.IsNullOrWhiteSpace(request.GitUserName) && !string.IsNullOrWhiteSpace(request.GitUserEmail))
+            {
+                arguments["commit_author_name"] = request.GitUserName;
+                arguments["commit_author_email"] = request.GitUserEmail;
+            }
+            return arguments;
+        }
         if (request.Operation == RepositoryOperation.RepositoryMerge)
         {
             if (toolPrefix != "github") throw new ArgumentException("Local merge contract is not enabled for this Provider.");
@@ -181,6 +201,30 @@ public static class RepositoryProviderContract
             using JsonDocument document = JsonDocument.Parse(output);
             JsonElement data = document.RootElement.GetProperty("data");
             return data.TryGetProperty("local_branch_create", out JsonElement supported) && supported.ValueKind == JsonValueKind.True;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException) { return false; }
+    }
+
+    /// <summary>作成の明示capabilityと、指定IDが未登録であるという明示表示の両方を求めます。</summary>
+    public static bool SupportsRepositoryCreate(string? output)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(output ?? "null");
+            JsonElement data = document.RootElement.GetProperty("data");
+            return data.GetProperty("repository_create").ValueKind == JsonValueKind.True;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException) { return false; }
+    }
+
+    /// <summary>機能一覧が指定IDを未登録と明示した場合だけtrueです。項目がない場合は登録済みとみなします。</summary>
+    public static bool ReportsUnregisteredRepository(string? output)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(output ?? "null");
+            JsonElement data = document.RootElement.GetProperty("data");
+            return data.TryGetProperty("repository_registered", out JsonElement registered) && registered.ValueKind == JsonValueKind.False;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException) { return false; }
     }

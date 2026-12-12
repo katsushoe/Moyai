@@ -30,6 +30,13 @@ public sealed partial class McpRepositoryProvider
                     return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Explicit publication capabilities required.");
                 if (request.Operation == RepositoryOperation.PullRequestPublishCreate) session.RequireTool("github_pr_publish_status");
             }
+            if (request.Operation == RepositoryOperation.RepositoryCreate)
+            {
+                if (!RepositoryProviderContract.SupportsRepositoryCreate(session.Capabilities.Output))
+                    return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Repository creation capability was not advertised; operation not dispatched.");
+                if (!RepositoryProviderContract.ReportsUnregisteredRepository(session.Capabilities.Output))
+                    return new(false, request.Operation.ContractName(), null, "provider_repository_id_in_use", "The Provider did not report the repository ID as unregistered; choose a new ID. Operation not dispatched.");
+            }
             var arguments = RepositoryProviderContract.Arguments(_options.ToolPrefix, request, session.SupportsRemoteResolution);
             CallToolResult response = await session.CallAsync(tool, arguments, cancellationToken).ConfigureAwait(false);
             RepositoryProviderResult parsed = RepositoryProviderResponse.Parse(request.Operation, response);
@@ -44,6 +51,12 @@ public sealed partial class McpRepositoryProvider
                 ResultUnknown = unknown,
                 ErrorCode = unknown && parsed.ErrorCode is null ? "provider_result_unknown" : parsed.ErrorCode
             };
+        }
+        catch (ProviderAuthenticationException exception) when (request.Operation == RepositoryOperation.RepositoryCreate && exception.Code is "repository_not_found" or "provider_not_found")
+        {
+            // 未登録IDの機能一覧を返さないGithubieでは、作成前の能力確認ができないため送信しません。
+            return new(false, request.Operation.ContractName(), null, "provider_capability_missing",
+                "The Provider cannot report capabilities for an unregistered repository ID; update Githubie. Operation not dispatched.");
         }
         catch (ProviderAuthenticationException exception)
         { return new(false, request.Operation.ContractName(), null, exception.Code, exception.Code); }

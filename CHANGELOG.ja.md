@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 2.1.3.1
+
+- `repository_create`は、Githubieが受け付けない`repositoryId`をGithubieへ送る前に拒否するようになりました。IDは英字で始まり、英数字だけ（128文字以内）にしてください。ハイフン・アンダースコア・ドットは使えません。作成には、未登録のIDでも機能一覧を返すGithubie 2.2.6.4以降が必要です。
+
+## 2.1.3.0
+
+- 登録済みProjectのために、Githubieの`github_repository_create`でGitHubへ新しいリポジトリ（既定はprivate）を作る`repository_create`（CLI `repository-create`）を追加しました。Githubieがホスト上で承認を求めます。`localRoot`を指定すると、Githubieが既存のローカルリポジトリへ`origin`を設定して登録まで行います。成功すると、ProjectへリポジトリURL・Githubie Provider・Provider登録ID・指定時はソースパスを記録します。リポジトリURLが設定済みのProjectは、Githubieへ送らずに拒否します。Githubieのエラー（`repository_already_exists`や`approval_denied`など）はそのまま返します。作成には、未登録のリポジトリIDでも機能一覧を返す版のGithubieが必要です。それより古いGithubieでは、何も作らずに`provider_capability_missing`を返します。ADR 0029を参照してください。
+
 ## 2.1.2.0
 
 - 鍵とTokenの管理をCLI専用にしました。MCPツールの `assertion_key_prepare`・`assertion_key_activate`・`assertion_key_revoke`・`assertion_protector_rotate`・`assertion_secret_rewrap`・`token_issue`・`token_rotate`・`token_revoke` を削除し、MCPクライアント（AIエージェントを含む）が署名鍵を変更したり、ProviderのTokenのsecretを受け取ったりできないようにしました。同じ操作は `moyaictl`（`assertion-key-prepare`・`assertion-key-activate`・`token-issue` など）で実行します。CLIは現在ユーザー専用の制御パイプで稼働中のホストへ送ります。参照用の `assertion_key_get` と `token_cleanup` はMCPに残します。結果が失われた場合、CLIは `result_unknown` を返すので、状態を確認してから繰り返してください。ADR 0028を参照してください。

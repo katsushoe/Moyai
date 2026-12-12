@@ -49,6 +49,7 @@ internal sealed class GithubieOwnerContract
         ["github_release_withdraw"] = null,
         ["github_release_update"] = null,
         ["github_release_list"] = null,
+        ["github_repository_create"] = "repository_create",
     };
 
     private readonly JsonElement _data;

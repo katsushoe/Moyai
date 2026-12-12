@@ -38,6 +38,8 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         if (request.Operation == RepositoryOperation.PullRequestMerge)
             return await ExecutePullRequestMergeAsync(request, cancellationToken).ConfigureAwait(false);
         if (IsProtection(request.Operation)) return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
+        // 作成は再送しない状態変更で、Assertion Scopeの対象外のため、読み取り再試行の判定を通しません。
+        if (request.Operation == RepositoryOperation.RepositoryCreate) return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
         RepositoryProviderResult result = await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
         bool read = _options.UsesWindowsOwnerAuthentication
             ? (_options.UsesGithubieUserHost ? GithubieOwnerContract.IsRead(RepositoryProviderContract.ToolName(_options.ToolPrefix, request.Operation))
@@ -68,6 +70,13 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
                 return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Local merge has no agreed tool contract for this Provider; operation not dispatched.");
             try { (request.RepositoryMerge ?? throw new ArgumentException("Merge input is required.")).Validate(); }
             catch (ArgumentException exception) { return new(false, request.Operation.ContractName(), null, "merge_request_invalid", exception.Message); }
+        }
+        if (request.Operation == RepositoryOperation.RepositoryCreate)
+        {
+            if (!_options.UsesGithubieUserHost)
+                return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Repository creation is only agreed for the Githubie owner route; operation not dispatched.");
+            try { (request.RepositoryCreate ?? throw new ArgumentException("Repository creation input is required.")).Validate(); }
+            catch (ArgumentException exception) { return new(false, request.Operation.ContractName(), null, "repository_create_invalid", exception.Message); }
         }
         bool prCreate = request.Operation == RepositoryOperation.PullRequestCreate;
         bool prState = request.Operation is RepositoryOperation.PullRequestGet or RepositoryOperation.PullRequestMerge;
