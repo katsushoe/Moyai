@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.4.1
+
+- `tagName`が`v{version}`でないGitHub Releaseを公開できない不具合を直しました。Githubieは`version`と別名のTagを同時に受け取ると`invalid_release`で拒否するため、そのTagだけを送り、版をRelease名に、`draft`を明示して作成します。draftの公開時も期待Tagを`tag_name`で渡し、`untagged-…`のまま残らないようにしました。
+
 ## 2.1.4.0
 
 - `release_retag`（CLIは`release-retag`）を追加しました。Githubieの`github_release_update`の`tag_name`を使い、既存のGitHub Releaseを別の既存Tagへ付け直します。対象は`version`（MoyaiのRelease記録。`expectedRevision`が必要で、ProviderでTag変更を確認した後に記録の`tagName`も更新します）か、`providerReleaseId`（GitHubのRelease ID。Tagが外れたReleaseやMoyaiに記録のないRelease向けで、記録は変更しません）で指定します。Bitbucketでは`provider_capability_missing`を返します。Githubie 2.2.5.0以降が必要です。

@@ -61,7 +61,15 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
             if (IsGithubie) arguments["project"] = request.RepositoryId;
             Add(arguments, "version", request.Version);
             // Githubieは`tag`省略時にv{version}を導出するため、Release記録のTagを明示して指定Tagへ結び付けます。
-            if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate) Add(arguments, "tag", request.TagName);
+            // versionと併用できるのはv{version}だけなので、別名のTagはversionの代わりに名前とdraftを明示します。
+            if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate && !string.IsNullOrWhiteSpace(request.TagName)
+                && !string.Equals(request.TagName, $"v{request.Version}", StringComparison.Ordinal))
+            {
+                arguments.Remove("version");
+                arguments["tag"] = request.TagName;
+                arguments["name"] = request.Version;
+                arguments["draft"] = true;
+            }
             if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate && request.ArtifactPaths is { Count: > 0 })
             {
                 arguments["assets"] = request.ArtifactPaths;
@@ -89,6 +97,8 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
                 arguments["body"] = null;
                 arguments["prerelease"] = null;
                 arguments["draft"] = false;
+                // draft公開時にTagが「untagged-…」のまま残らないよう、期待Tagを明示します。
+                arguments["tag_name"] = ExpectedTag(request);
             }
             LifecycleResult parsed = await client.CallAsync(toolName, arguments, operation, cancellationToken).ConfigureAwait(false);
             if (IsGithubie && parsed.Ok && request.Action is LifecycleAction.ReleaseCreate or LifecycleAction.ReleasePublish)

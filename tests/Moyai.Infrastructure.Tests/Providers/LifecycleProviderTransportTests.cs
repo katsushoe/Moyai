@@ -118,6 +118,7 @@ public sealed class LifecycleProviderTransportTests
         Assert.Equal(JsonValueKind.Null, handler.Arguments.Value.GetProperty("body").ValueKind);
         Assert.Equal(JsonValueKind.Null, handler.Arguments.Value.GetProperty("prerelease").ValueKind);
         Assert.False(handler.Arguments.Value.TryGetProperty("artifact_path", out _));
+        Assert.Equal("v1.2.3", handler.Arguments.Value.GetProperty("tag_name").GetString());
     }
 
     [Theory]
@@ -201,6 +202,9 @@ public sealed class LifecycleProviderTransportTests
         (string createTool, JsonElement createArguments) = handler.Calls[^1];
         Assert.Equal("github_release_create", createTool);
         Assert.Equal("release-1.2.3", createArguments.GetProperty("tag").GetString());
+        Assert.False(createArguments.TryGetProperty("version", out _));
+        Assert.Equal("1.2.3", createArguments.GetProperty("name").GetString());
+        Assert.True(createArguments.GetProperty("draft").GetBoolean());
         Assert.Equal("日本語の本文", createArguments.GetProperty("notes").GetString());
     }
 

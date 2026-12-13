@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4.1
+
+- Fixed publishing a GitHub release whose `tagName` is not `v{version}`: Githubie rejects `version` together with any other tag as `invalid_release`, so Moyai now sends only that tag, with the version as the release name and `draft` set explicitly. Publishing a draft also passes the expected tag as `tag_name`, so the release does not stay on an `untagged-…` tag.
+
 ## 2.1.4.0
 
 - Added `release_retag` (CLI `release-retag`), which binds an existing GitHub release to another existing tag through Githubie's `github_release_update` `tag_name`. Identify the release either by `version` (the Moyai release record, with `expectedRevision`; the record's `tagName` is updated after the Provider confirms the new tag) or by `providerReleaseId` (the GitHub release ID, for releases that are untagged or not recorded in Moyai; no record is changed). Bitbucket returns `provider_capability_missing`. Requires Githubie 2.2.5.0 or later.
