@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.4.0
+
+- Added `release_retag` (CLI `release-retag`), which binds an existing GitHub release to another existing tag through Githubie's `github_release_update` `tag_name`. Identify the release either by `version` (the Moyai release record, with `expectedRevision`; the record's `tagName` is updated after the Provider confirms the new tag) or by `providerReleaseId` (the GitHub release ID, for releases that are untagged or not recorded in Moyai; no record is changed). Bitbucket returns `provider_capability_missing`. Requires Githubie 2.2.5.0 or later.
+- Release publishing through Githubie now passes the release record's `tagName` to `github_release_create` and looks up existing releases by that tag. Previously Githubie derived `v{version}`, so a release whose tag was not `v{version}` could be created against the wrong tag or left untagged. After create and publish, Moyai checks that the GitHub release is bound to the expected tag; otherwise the step fails with `provider_tag_mismatch` and names the actual tag, so it can be fixed with `release_retag`.
+
 ## 2.1.3.1
 
 - `repository_create` now rejects a `repositoryId` that Githubie would refuse, before contacting Githubie: the ID must start with an ASCII letter and contain only ASCII letters and digits (up to 128 characters), so hyphens, underscores and dots are not allowed. Githubie 2.2.6.4 or later reports capabilities for a not-yet-registered ID and is required for creation.

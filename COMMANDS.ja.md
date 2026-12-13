@@ -190,6 +190,8 @@ Provider本文の`ok:false`はMCPの`isError`がfalse／未指定でも失敗で
 
 `release-publish`は同じOptionと明示承認が必要です。Provider呼び出し前に`publishing`を保存し、結果を`released`または`failed`として記録します。公開済みVersionへの再実行ではProviderを呼びません。`release-retry`は`failed -> ready`後、Providerの同一Versionを照会します。存在しなければ作成し、draftなら公開します。公開済みの場合は版／Tag、記録済みCommit、Artifactが一致するときだけ冪等な成功として整合し、不一致は相違項目を含む`provider_conflict`を返します。詳細は[ADR 0007](docs/adr/0007-provider-release-reconciliation.md)を参照してください。`release-withdraw`はProviderで公開停止後に状態を更新します。
 
+`release-retag`は`--project --tag-name --actor-type --actor-name`に加えて、`--version --expected-revision`か`--provider-release-id`のどちらかと明示承認が必要です。既存のGitHub Releaseを、既に存在する別のTagへ付け直します（Githubie 2.2.5.0以降）。`--version`指定時は、記録の現在のTag（未設定なら`v{version}`）でGitHub Releaseを探し、GitHubが新しいTagを返した後に記録の`tagName`を更新します。`--provider-release-id`指定時は、`untagged-…`のまま残ったReleaseなどをIDで直接付け直し、記録は変更しません。応答のTagが異なる場合は`provider_tag_mismatch`、Bitbucketでは`provider_capability_missing`を返します。
+
 `release-latest --project`は`released_at`基準の最新Stable Release、`release-overview --project --version`はRelease、WorkItem関連、Artifact metadataを返します。
 
 `build`と`build-start`は`--project --actor-type --actor-name`が必須で、`--configuration`の既定値は`Release`です。Repository ProviderからSource CommitとDirty状態を取得し、Dirtyな標準BuildはBuild Provider実行前に拒否します。`build-get`、`build-list`、`build-artifacts`は永続状態を返し、`build-clean --project --actor-type --actor-name`はBuild／Artifact履歴を保持してProviderのclean操作を実行します。

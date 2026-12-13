@@ -1,4 +1,5 @@
 ﻿using Moyai.Application.Lifecycle;
+using Moyai.Application.Projects;
 using Moyai.Domain.Releases;
 
 namespace Moyai.Application.Releases;
@@ -67,6 +68,27 @@ public sealed class ReleaseOrchestrationService(ReleaseService releases, Release
         return new ReleasePublishResult(withdrawn, providerResult, false);
     }
 
+    /// <summary>Provider上の既存Releaseを既存Tagへ付け直します。版指定時はMoyaiのRelease記録のTagも更新します。</summary>
+    public async Task<ReleaseRetagResult> RetagAsync(string project, string tagName, string? version, long? providerReleaseId, long? expectedRevision, string actorType, string actorName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tagName);
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            if (providerReleaseId is null) throw new ArgumentException("Specify a release version or a Provider release ID to retag.", nameof(version));
+            if (expectedRevision is not null) throw new ArgumentException("expectedRevision applies only when a release version is specified.", nameof(expectedRevision));
+            LifecycleResult direct = await lifecycle.ExecuteAsync(project, LifecycleAction.ReleaseRetag, actorType, actorName, providerReleaseId: providerReleaseId, tagName: tagName, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return new ReleaseRetagResult(null, direct);
+        }
+        if (expectedRevision is null) throw new ArgumentException("expectedRevision is required when a release version is specified.", nameof(expectedRevision));
+        Release current = await releases.GetAsync(project, version, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (current.Revision != expectedRevision) throw new RevisionConflictException(expectedRevision.Value);
+        string currentTag = string.IsNullOrWhiteSpace(current.TagName) ? $"v{version}" : current.TagName;
+        LifecycleResult providerResult = await lifecycle.ExecuteAsync(project, LifecycleAction.ReleaseRetag, actorType, actorName, version, providerReleaseId: providerReleaseId, tagName: tagName, currentTagName: currentTag, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!providerResult.Ok || string.Equals(current.TagName, tagName, StringComparison.Ordinal)) return new ReleaseRetagResult(current, providerResult);
+        Release updated = await releases.UpdateAsync(new UpdateReleaseCommand(project, version, current.Channel, tagName, current.CommitHash, current.ReleaseNotes, current.PlannedAt, expectedRevision.Value, actorType, actorName), cancellationToken).ConfigureAwait(false);
+        return new ReleaseRetagResult(updated, providerResult);
+    }
+
     /// <summary>最新の公開済みStable Releaseを返します。</summary>
     public async Task<Release?> LatestAsync(string project, CancellationToken cancellationToken = default) =>
         (await releases.ListAsync(project, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -82,6 +104,9 @@ public sealed class ReleaseOrchestrationService(ReleaseService releases, Release
 
 /// <summary>Release公開操作の結果です。</summary>
 public sealed record ReleasePublishResult(Release Release, LifecycleResult? ProviderResult, bool AlreadyCompleted);
+
+/// <summary>Release Tag付け直しの結果です。Provider IDだけを指定した場合、Releaseはnullです。</summary>
+public sealed record ReleaseRetagResult(Release? Release, LifecycleResult ProviderResult);
 
 /// <summary>Releaseの集約表示です。</summary>
 public sealed record ReleaseOverview(Release Release, IReadOnlyList<ReleaseWorkItem> Items, IReadOnlyList<ReleaseArtifact> Artifacts);

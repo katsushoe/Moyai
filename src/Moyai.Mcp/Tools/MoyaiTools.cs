@@ -336,6 +336,9 @@ public sealed class MoyaiTools(ProjectService projects, ProjectQueryService quer
     [McpServerTool(Name = "release_withdraw", Destructive = true), Description("Withdraws an existing release through the repository Provider.")]
     public Task<ReleasePublishResult> ReleaseWithdraw(string project, string version, long expectedRevision, string actorType, string actorName, CancellationToken cancellationToken = default) => WithConfigurationErrors(() => releaseOrchestration.WithdrawAsync(project, version, expectedRevision, actorType, actorName, cancellationToken));
 
+    [McpServerTool(Name = "release_retag", Destructive = true), Description("Binds an existing GitHub Provider release to another existing tag. Identify the release by version (the Moyai release record; requires expectedRevision and updates its tagName) or by providerReleaseId (the GitHub release ID; the record is not changed). The tag must already exist on the Provider. Requires explicit approval.")]
+    public Task<ReleaseRetagResult> ReleaseRetag(string project, string tagName, string actorType, string actorName, string? version = null, long? providerReleaseId = null, long? expectedRevision = null, CancellationToken cancellationToken = default) => WithConfigurationErrors(() => releaseOrchestration.RetagAsync(project, tagName, version, providerReleaseId, expectedRevision, actorType, actorName, cancellationToken));
+
     [McpServerTool(Name = "release_latest", ReadOnly = true), Description("Gets the latest released stable release.")]
     public Task<Release?> ReleaseLatest(string project, CancellationToken cancellationToken = default) => WithConfigurationErrors(() => releaseOrchestration.LatestAsync(project, cancellationToken));
 

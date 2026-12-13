@@ -116,6 +116,65 @@ public sealed class ReleaseOrchestrationServiceTests
         Assert.Contains("artifacts", retried.ProviderResult?.ErrorMessage);
     }
 
+    [Fact]
+    public async Task RetagByVersionUpdatesProviderAndRecord()
+    {
+        await using var fixture = new Fixture(true);
+        (ReleaseOrchestrationService service, Release ready) = await fixture.CreateReadyAsync();
+
+        ReleaseRetagResult result = await service.RetagAsync("Moyai", "release-1.0.0", ready.Version, null, ready.Revision, "agent", "test");
+
+        Assert.True(result.ProviderResult.Ok);
+        LifecycleRequest request = Assert.Single(fixture.Provider.Requests);
+        Assert.Equal(LifecycleAction.ReleaseRetag, request.Action);
+        Assert.Equal("release-1.0.0", request.TagName);
+        Assert.Equal("v1.0.0", request.CurrentTagName);
+        Assert.Equal("1.0.0", request.Version);
+        Assert.Equal("release-1.0.0", result.Release?.TagName);
+        Assert.Equal(ready.Revision + 1, result.Release?.Revision);
+    }
+
+    [Fact]
+    public async Task RetagFailureKeepsTheRecordedTag()
+    {
+        await using var fixture = new Fixture(false);
+        (ReleaseOrchestrationService service, Release ready) = await fixture.CreateReadyAsync();
+
+        ReleaseRetagResult result = await service.RetagAsync("Moyai", "release-1.0.0", ready.Version, null, ready.Revision, "agent", "test");
+
+        Assert.False(result.ProviderResult.Ok);
+        Assert.Null(result.Release?.TagName);
+        Assert.Equal(ready.Revision, result.Release?.Revision);
+    }
+
+    [Fact]
+    public async Task RetagByProviderReleaseIdLeavesRecordsUntouched()
+    {
+        await using var fixture = new Fixture(true);
+        (ReleaseOrchestrationService service, _) = await fixture.CreateReadyAsync();
+
+        ReleaseRetagResult result = await service.RetagAsync("Moyai", "v3.2.11.0", null, 461702878, null, "agent", "test");
+
+        Assert.Null(result.Release);
+        LifecycleRequest request = Assert.Single(fixture.Provider.Requests);
+        Assert.Equal(461702878, request.ProviderReleaseId);
+        Assert.Null(request.Version);
+        Assert.Null(request.CurrentTagName);
+    }
+
+    [Fact]
+    public async Task RetagRejectsStaleRevisionWithoutCallingProvider()
+    {
+        await using var fixture = new Fixture(true);
+        (ReleaseOrchestrationService service, Release ready) = await fixture.CreateReadyAsync();
+
+        await Assert.ThrowsAsync<RevisionConflictException>(() => service.RetagAsync("Moyai", "release-1.0.0", ready.Version, null, ready.Revision - 1, "agent", "test"));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.RetagAsync("Moyai", "release-1.0.0", ready.Version, null, null, "agent", "test"));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.RetagAsync("Moyai", "release-1.0.0", null, null, null, "agent", "test"));
+
+        Assert.Empty(fixture.Provider.Requests);
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"moyai-release-orchestration-{Guid.NewGuid():N}.db");
@@ -172,6 +231,9 @@ public sealed class ReleaseOrchestrationServiceTests
             if (request.Action == LifecycleAction.ReleaseCreate && ExistingPublished) return Task.FromResult(new LifecycleResult(true, "release_get", "published", null, null, 42, true));
             if (request.Action == LifecycleAction.ReleaseCreate && ExistingDraft) return Task.FromResult(new LifecycleResult(true, "release_get", "draft", null, null, 42));
             if (request.Action == LifecycleAction.ReleaseCreate) return Task.FromResult(new LifecycleResult(true, "release_create", "draft", null, null, 42));
+            if (request.Action == LifecycleAction.ReleaseRetag) return Task.FromResult(Succeeds
+                ? new LifecycleResult(true, "release_retag", "retagged", null, null, 42)
+                : new LifecycleResult(false, "release_retag", null, "provider_failure", "failed"));
             return Task.FromResult(Succeeds
                 ? new LifecycleResult(true, "release_publish", "published", null, null)
                 : new LifecycleResult(false, "release_publish", null, "provider_failure", "failed"));
