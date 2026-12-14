@@ -84,17 +84,17 @@ public sealed class HostAdministrationTests
         using var lifetime = new TestLifetime();
         using var service = new UserHostControlService(lifetime, "http://127.0.0.1:12345", NullLogger<UserHostControlService>.Instance, pipeName,
             administration: new HostAdministration(assertions, Tokens()));
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var timeout = new CancellationTokenSource(TestTimeout);
         await service.StartAsync(timeout.Token);
         try
         {
             HostControlResponse? ok = await UserHostControl.SendAsync(new HostControlRequest("assertion-protector-rotate"),
-                TimeSpan.FromSeconds(15), pipeName, null, timeout.Token);
+                PipeResponseTimeout, pipeName, null, timeout.Token);
             Assert.True(ok?.Ok);
             Assert.Equal("v2", ok!.Result!.Value.GetProperty("key_version").GetString());
 
             HostControlResponse? invalid = await UserHostControl.SendAsync(new HostControlRequest("assertion-key-revoke"),
-                TimeSpan.FromSeconds(15), pipeName, null, timeout.Token);
+                PipeResponseTimeout, pipeName, null, timeout.Token);
             Assert.False(invalid?.Ok);
             Assert.Equal("invalid_argument", invalid!.Error);
             Assert.Null(assertions.Revoked);
@@ -109,17 +109,21 @@ public sealed class HostAdministrationTests
         string pipeName = "moyai-noadmin-" + Guid.NewGuid().ToString("N");
         using var lifetime = new TestLifetime();
         using var service = new UserHostControlService(lifetime, "http://127.0.0.1:12345", NullLogger<UserHostControlService>.Instance, pipeName);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var timeout = new CancellationTokenSource(TestTimeout);
         await service.StartAsync(timeout.Token);
         try
         {
             HostControlResponse? response = await UserHostControl.SendAsync(new HostControlRequest("assertion-key-prepare"),
-                TimeSpan.FromSeconds(15), pipeName, null, timeout.Token);
+                PipeResponseTimeout, pipeName, null, timeout.Token);
             Assert.False(response?.Ok);
             Assert.Equal("administration_unavailable", response!.Error);
         }
         finally { await service.StopAsync(timeout.Token); }
     }
+
+    // 全テスト同時実行でPCが重いと制御パイプの応答が15秒を超えることがあるため、余裕を持たせる。
+    private static readonly TimeSpan PipeResponseTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(180);
 
     private static ServiceTokenLifecycleService Tokens() => new(new FakeTokens(), TimeProvider.System);
 
