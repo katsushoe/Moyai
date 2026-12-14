@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 2.1.4.1
+
+- `tagName`が`v{version}`でないGitHub Releaseを公開できない不具合を直しました。Githubieは`version`と別名のTagを同時に受け取ると`invalid_release`で拒否するため、そのTagだけを送り、版をRelease名に、`draft`を明示して作成します。draftの公開時も期待Tagを`tag_name`で渡し、`untagged-…`のまま残らないようにしました。
+
+## 2.1.4.0
+
+- `release_retag`（CLIは`release-retag`）を追加しました。Githubieの`github_release_update`の`tag_name`を使い、既存のGitHub Releaseを別の既存Tagへ付け直します。対象は`version`（MoyaiのRelease記録。`expectedRevision`が必要で、ProviderでTag変更を確認した後に記録の`tagName`も更新します）か、`providerReleaseId`（GitHubのRelease ID。Tagが外れたReleaseやMoyaiに記録のないRelease向けで、記録は変更しません）で指定します。Bitbucketでは`provider_capability_missing`を返します。Githubie 2.2.5.0以降が必要です。
+- Githubie経由のRelease公開で、Release記録の`tagName`を`github_release_create`へ渡し、既存Releaseの照会もそのTagで行うようにしました。これまではGithubieが`v{version}`を導出していたため、Tagが`v{version}`でないReleaseは別のTagで作成されたり、Tagのないまま残ったりすることがありました。作成後と公開後には、GitHub Releaseが期待したTagに結び付いているかを確認します。異なる場合は実際のTagを示す`provider_tag_mismatch`で失敗するので、`release_retag`で直せます。
+
 ## 2.1.3.1
 
 - `repository_create`は、Githubieが受け付けない`repositoryId`をGithubieへ送る前に拒否するようになりました。IDは英字で始まり、英数字だけ（128文字以内）にしてください。ハイフン・アンダースコア・ドットは使えません。作成には、未登録のIDでも機能一覧を返すGithubie 2.2.6.4以降が必要です。

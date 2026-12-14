@@ -118,6 +118,7 @@ public sealed class LifecycleProviderTransportTests
         Assert.Equal(JsonValueKind.Null, handler.Arguments.Value.GetProperty("body").ValueKind);
         Assert.Equal(JsonValueKind.Null, handler.Arguments.Value.GetProperty("prerelease").ValueKind);
         Assert.False(handler.Arguments.Value.TryGetProperty("artifact_path", out _));
+        Assert.Equal("v1.2.3", handler.Arguments.Value.GetProperty("tag_name").GetString());
     }
 
     [Theory]
@@ -184,13 +185,114 @@ public sealed class LifecycleProviderTransportTests
         Assert.Contains("commit", result.ErrorMessage);
     }
 
+    [Fact]
+    public async Task GithubReleaseCreateBindsTheRecordedTag()
+    {
+        using var handler = new ProviderHandler(mutationResult: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"release-1.2.3\",\"draft\":true}}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseCreate, "1.2.3", null, "日本語の本文", null, TagName: "release-1.2.3"));
+
+        Assert.True(result.Ok);
+        (string getTool, JsonElement getArguments) = handler.Calls[0];
+        Assert.Equal("github_release_get", getTool);
+        Assert.Equal("release-1.2.3", getArguments.GetProperty("tag").GetString());
+        Assert.False(getArguments.TryGetProperty("version", out _));
+        (string createTool, JsonElement createArguments) = handler.Calls[^1];
+        Assert.Equal("github_release_create", createTool);
+        Assert.Equal("release-1.2.3", createArguments.GetProperty("tag").GetString());
+        Assert.False(createArguments.TryGetProperty("version", out _));
+        Assert.Equal("1.2.3", createArguments.GetProperty("name").GetString());
+        Assert.True(createArguments.GetProperty("draft").GetBoolean());
+        Assert.Equal("日本語の本文", createArguments.GetProperty("notes").GetString());
+    }
+
+    [Fact]
+    public async Task GithubReleasePublishRejectsAnUnexpectedTag()
+    {
+        using var handler = new ProviderHandler(mutationResult: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"untagged-6295c7f12d279da9cc06\",\"draft\":false}}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleasePublish, "1.2.3", null, null, null, ProviderReleaseId: 42));
+
+        Assert.False(result.Ok);
+        Assert.Equal("provider_tag_mismatch", result.ErrorCode);
+        Assert.Contains("untagged-6295c7f12d279da9cc06", result.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GithubRetagByReleaseIdUpdatesOnlyTheTag()
+    {
+        using var handler = new ProviderHandler(mutationResult: "{\"ok\":true,\"data\":{\"id\":461702878,\"tag\":\"v3.2.11.0\",\"draft\":false}}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, null, null, null, null, ProviderReleaseId: 461702878, TagName: "v3.2.11.0"));
+
+        Assert.True(result.Ok);
+        Assert.Equal("release_retag", result.Operation);
+        Assert.Equal(461702878, result.ResourceId);
+        (string tool, JsonElement arguments) = Assert.Single(handler.Calls);
+        Assert.Equal("github_release_update", tool);
+        Assert.Equal(461702878, arguments.GetProperty("release_id").GetInt64());
+        Assert.Equal("v3.2.11.0", arguments.GetProperty("tag_name").GetString());
+        foreach (string unchanged in new[] { "name", "body", "draft", "prerelease" })
+            Assert.Equal(JsonValueKind.Null, arguments.GetProperty(unchanged).ValueKind);
+    }
+
+    [Fact]
+    public async Task GithubRetagByVersionLooksUpTheCurrentTag()
+    {
+        using var handler = new ProviderHandler(existingRelease: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"v1.2.3\",\"draft\":false}}",
+            mutationResult: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"release-1.2.3\",\"draft\":false}}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, "1.2.3", null, null, null, TagName: "release-1.2.3", CurrentTagName: "v1.2.3"));
+
+        Assert.True(result.Ok);
+        Assert.Equal(2, handler.Calls.Count);
+        Assert.Equal("v1.2.3", handler.Calls[0].Arguments.GetProperty("tag").GetString());
+        Assert.Equal(42, handler.Calls[1].Arguments.GetProperty("release_id").GetInt64());
+    }
+
+    [Fact]
+    public async Task GithubRetagFailsWhenTheProviderKeepsAnotherTag()
+    {
+        using var handler = new ProviderHandler(mutationResult: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"v1.2.3\",\"draft\":false}}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, null, null, null, null, ProviderReleaseId: 42, TagName: "release-1.2.3"));
+
+        Assert.False(result.Ok);
+        Assert.Equal("provider_tag_mismatch", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task BuckettieRetagIsNotSupported()
+    {
+        using var handler = new ProviderHandler();
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("buckettie", new Uri("http://localhost/mcp"), "bitbucket"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, "1.2.3", null, null, null, TagName: "v1.2.3"));
+
+        Assert.False(result.Ok);
+        Assert.Equal("provider_capability_missing", result.ErrorCode);
+        Assert.Empty(handler.Calls);
+    }
+
     private sealed class ClientFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;
     }
 
-    private sealed class ProviderHandler(bool ok = true, string? existingRelease = null, string? tagResult = null) : HttpMessageHandler
+    private sealed class ProviderHandler(bool ok = true, string? existingRelease = null, string? tagResult = null, string? mutationResult = null) : HttpMessageHandler
     {
+        public List<(string Tool, JsonElement Arguments)> Calls { get; } = [];
         public string? CalledTool { get; private set; }
         public JsonElement? Arguments { get; private set; }
 
@@ -209,6 +311,7 @@ public sealed class LifecycleProviderTransportTests
                     ?? throw new InvalidOperationException("Tool name is required.");
                 CalledTool = calledTool;
                 Arguments = root.GetProperty("params").GetProperty("arguments").Clone();
+                Calls.Add((calledTool, Arguments.Value));
                 string payload;
                 if (calledTool.EndsWith("release_get", StringComparison.Ordinal))
                 {
@@ -217,6 +320,10 @@ public sealed class LifecycleProviderTransportTests
                 else if (calledTool.EndsWith("tag_get", StringComparison.Ordinal))
                 {
                     payload = tagResult ?? JsonSerializer.Serialize(new { ok = true, data = new { target_commit_sha = "expected", target_hash = "expected" } });
+                }
+                else if (mutationResult is not null)
+                {
+                    payload = mutationResult;
                 }
                 else
                 {

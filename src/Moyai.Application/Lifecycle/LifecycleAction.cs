@@ -8,6 +8,8 @@ public enum LifecycleAction
     ReleaseCreate,
     ReleasePublish,
     ReleaseWithdraw,
+    /// <summary>Provider上の既存Releaseを既存Tagへ付け直します。</summary>
+    ReleaseRetag,
     Deploy,
     DeployRollback,
 }

@@ -32,10 +32,10 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
     public string Name => _options.Name;
 
     public bool UsesAssertion(LifecycleAction action) =>
-        UsesToolAssertion && action is LifecycleAction.ReleaseCreate or LifecycleAction.ReleasePublish or LifecycleAction.ReleaseWithdraw;
+        UsesToolAssertion && action is LifecycleAction.ReleaseCreate or LifecycleAction.ReleasePublish or LifecycleAction.ReleaseWithdraw or LifecycleAction.ReleaseRetag;
 
     public bool UsesWindowsOwnerAuthentication(LifecycleAction action) => _options.UsesWindowsOwnerAuthentication
-        && action is LifecycleAction.ReleaseCreate or LifecycleAction.ReleasePublish or LifecycleAction.ReleaseWithdraw;
+        && action is LifecycleAction.ReleaseCreate or LifecycleAction.ReleasePublish or LifecycleAction.ReleaseWithdraw or LifecycleAction.ReleaseRetag;
 
     public async Task<LifecycleResult> ExecuteAsync(LifecycleRequest request, CancellationToken cancellationToken = default)
     {
@@ -55,10 +55,21 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
                 ? new AssertionToolCaller(this, request)
                 : await LegacyToolCaller.CreateAsync(this, request, cancellationToken).ConfigureAwait(false);
             string operation = OperationName(request.Action);
+            if (request.Action == LifecycleAction.ReleaseRetag) return await RetagAsync(client, request, operation, cancellationToken).ConfigureAwait(false);
             var arguments = new Dictionary<string, object?> { ["repository"] = request.RepositoryId };
             // Githubieは`project`をRepository IDと一致する場合だけ受け付けます。Moyaiのプロジェクト名は渡しません。
             if (IsGithubie) arguments["project"] = request.RepositoryId;
             Add(arguments, "version", request.Version);
+            // Githubieは`tag`省略時にv{version}を導出するため、Release記録のTagを明示して指定Tagへ結び付けます。
+            // versionと併用できるのはv{version}だけなので、別名のTagはversionの代わりに名前とdraftを明示します。
+            if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate && !string.IsNullOrWhiteSpace(request.TagName)
+                && !string.Equals(request.TagName, $"v{request.Version}", StringComparison.Ordinal))
+            {
+                arguments.Remove("version");
+                arguments["tag"] = request.TagName;
+                arguments["name"] = request.Version;
+                arguments["draft"] = true;
+            }
             if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate && request.ArtifactPaths is { Count: > 0 })
             {
                 arguments["assets"] = request.ArtifactPaths;
@@ -86,8 +97,12 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
                 arguments["body"] = null;
                 arguments["prerelease"] = null;
                 arguments["draft"] = false;
+                // draft公開時にTagが「untagged-…」のまま残らないよう、期待Tagを明示します。
+                arguments["tag_name"] = ExpectedTag(request);
             }
             LifecycleResult parsed = await client.CallAsync(toolName, arguments, operation, cancellationToken).ConfigureAwait(false);
+            if (IsGithubie && parsed.Ok && request.Action is LifecycleAction.ReleaseCreate or LifecycleAction.ReleasePublish)
+                parsed = VerifyTag(parsed, ExpectedTag(request));
             if (IsGithubie && request.Action == LifecycleAction.ReleaseCreate && parsed.ErrorCode == "provider_conflict")
             {
                 LifecycleResult? existing = await ReconcileExistingReleaseAsync(client, request, operation, cancellationToken).ConfigureAwait(false);
@@ -141,7 +156,11 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
     {
         string getTool = $"{LifecycleToolPrefix}_release_get";
         var getArguments = new Dictionary<string, object?> { ["repository"] = request.RepositoryId, ["version"] = request.Version };
-        if (IsGithubie) getArguments["project"] = request.RepositoryId;
+        if (IsGithubie)
+        {
+            getArguments["project"] = request.RepositoryId;
+            if (!string.IsNullOrWhiteSpace(request.TagName)) { getArguments.Remove("version"); getArguments["tag"] = request.TagName; }
+        }
         LifecycleResult found = await client.CallAsync(getTool, getArguments, operation, cancellationToken).ConfigureAwait(false);
         if (!found.Ok) return found.ErrorCode == "provider_not_found" ? null : found;
         if (string.IsNullOrWhiteSpace(found.Output)) return Invalid(operation, "Provider release lookup returned no data.");
@@ -233,6 +252,52 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
         return differences;
     }
 
+    /// <summary>Githubieの既存Releaseを既存Tagへ付け直し、応答のTagが指定どおりか検証します。</summary>
+    private async Task<LifecycleResult> RetagAsync(ToolCaller client, LifecycleRequest request, string operation, CancellationToken cancellationToken)
+    {
+        if (!IsGithubie) return new(false, operation, null, "provider_capability_missing", $"Provider '{Name}' does not support release retagging.");
+        string tagName = request.TagName ?? throw new InvalidOperationException("Retag requires a tag name.");
+        long? releaseId = request.ProviderReleaseId;
+        if (releaseId is null)
+        {
+            var getArguments = new Dictionary<string, object?> { ["repository"] = request.RepositoryId, ["project"] = request.RepositoryId };
+            if (string.IsNullOrWhiteSpace(request.CurrentTagName)) getArguments["version"] = request.Version;
+            else getArguments["tag"] = request.CurrentTagName;
+            LifecycleResult found = await client.CallAsync("github_release_get", getArguments, operation, cancellationToken).ConfigureAwait(false);
+            if (!found.Ok) return found;
+            releaseId = found.ResourceId;
+            if (releaseId is null) return Invalid(operation, "Provider release lookup returned no release id.");
+        }
+        var arguments = new Dictionary<string, object?>
+        {
+            ["repository"] = request.RepositoryId,
+            ["release_id"] = releaseId,
+            ["name"] = null,
+            ["body"] = null,
+            ["draft"] = null,
+            ["prerelease"] = null,
+            ["tag_name"] = tagName,
+        };
+        LifecycleResult updated = await client.CallAsync("github_release_update", arguments, operation, cancellationToken).ConfigureAwait(false);
+        return updated.Ok ? VerifyTag(updated with { ResourceId = releaseId }, tagName) : updated;
+    }
+
+    /// <summary>Githubie応答の`data.tag`が期待Tagと異なる場合は、公開済みでも失敗として扱います。</summary>
+    internal static LifecycleResult VerifyTag(LifecycleResult result, string expectedTag)
+    {
+        if (string.IsNullOrWhiteSpace(result.Output)) return result;
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(result.Output);
+            if (!document.RootElement.TryGetProperty("data", out JsonElement data) || data.ValueKind != JsonValueKind.Object
+                || !data.TryGetProperty("tag", out JsonElement tag) || tag.ValueKind != JsonValueKind.String) return result;
+            string? actual = tag.GetString();
+            return string.Equals(actual, expectedTag, StringComparison.Ordinal) ? result
+                : result with { Ok = false, ErrorCode = "provider_tag_mismatch", ErrorMessage = $"Provider release is bound to tag '{actual}', expected '{expectedTag}'. Use release_retag to bind it to the expected tag." };
+        }
+        catch (JsonException) { return result; }
+    }
+
     private static string ExpectedTag(LifecycleRequest request) =>
         string.IsNullOrWhiteSpace(request.TagName) ? $"v{request.Version}" : request.TagName;
 
@@ -259,6 +324,7 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
         LifecycleAction.ReleaseCreate => "release_create",
         LifecycleAction.ReleasePublish => "release_publish",
         LifecycleAction.ReleaseWithdraw => "release_withdraw",
+        LifecycleAction.ReleaseRetag => "release_retag",
         LifecycleAction.Deploy => "deploy",
         LifecycleAction.DeployRollback => "deploy_rollback",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),

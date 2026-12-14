@@ -22,7 +22,8 @@ public sealed record LifecycleRequest(
     string? RepositoryUrl = null,
     Func<CancellationToken, Task<bool>>? RevalidateContext = null,
     string? ProviderRepositoryId = null,
-    bool UseWindowsOwnerAuthentication = false)
+    bool UseWindowsOwnerAuthentication = false,
+    string? CurrentTagName = null)
 {
     /// <summary>Repository Provider登録IDです。未設定時は従来のProject名です。</summary>
     public string RepositoryId => ProviderRepositoryId ?? Project;
