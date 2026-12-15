@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.4.2
+
+- `version`指定の`release_retag`が、Release記録のTagとGitHubがずれている場合（`providerReleaseId`指定で付け直した後など）にも使えるようにしました。記録のTagでReleaseが見つからないときは、版番号を名前に持つGitHub Releaseを一覧から1件探して付け直します。同名のReleaseが複数ある場合は`provider_conflict`、見つからない場合は従来どおり`provider_not_found`を返します。
+
 ## 2.1.4.1
 
 - `tagName`が`v{version}`でないGitHub Releaseを公開できない不具合を直しました。Githubieは`version`と別名のTagを同時に受け取ると`invalid_release`で拒否するため、そのTagだけを送り、版をRelease名に、`draft`を明示して作成します。draftの公開時も期待Tagを`tag_name`で渡し、`untagged-…`のまま残らないようにしました。
