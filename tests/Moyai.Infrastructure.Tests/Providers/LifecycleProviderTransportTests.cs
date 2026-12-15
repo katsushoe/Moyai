@@ -259,6 +259,52 @@ public sealed class LifecycleProviderTransportTests
     }
 
     [Fact]
+    public async Task GithubRetagByVersionFindsTheReleaseByNameWhenTheRecordedTagIsStale()
+    {
+        using var handler = new ProviderHandler(
+            listResult: "{\"ok\":true,\"data\":[{\"id\":7,\"tag\":\"v1.0.0\",\"name\":\"1.0.0\"},{\"id\":42,\"tag\":\"release-1.2.3-b\",\"name\":\"1.2.3\"}]}",
+            mutationResult: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"release-1.2.3\",\"draft\":false}}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, "1.2.3", null, null, null, TagName: "release-1.2.3", CurrentTagName: "release-1.2.3-a"));
+
+        Assert.True(result.Ok);
+        Assert.Equal(["github_release_get", "github_release_list", "github_release_update"], handler.Calls.Select(static call => call.Tool));
+        Assert.Equal(42, handler.Calls[2].Arguments.GetProperty("release_id").GetInt64());
+        Assert.Equal(42, result.ResourceId);
+    }
+
+    [Fact]
+    public async Task GithubRetagByVersionRejectsSeveralReleasesWithTheSameName()
+    {
+        using var handler = new ProviderHandler(
+            listResult: "{\"ok\":true,\"data\":[{\"id\":41,\"tag\":\"a\",\"name\":\"1.2.3\"},{\"id\":42,\"tag\":\"b\",\"name\":\"1.2.3\"}]}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, "1.2.3", null, null, null, TagName: "release-1.2.3", CurrentTagName: "stale"));
+
+        Assert.False(result.Ok);
+        Assert.Equal("provider_conflict", result.ErrorCode);
+        Assert.DoesNotContain(handler.Calls, static call => call.Tool == "github_release_update");
+    }
+
+    [Fact]
+    public async Task GithubRetagByVersionKeepsNotFoundWhenNoReleaseHasTheName()
+    {
+        using var handler = new ProviderHandler(listResult: "{\"ok\":true,\"data\":[{\"id\":7,\"tag\":\"v1.0.0\",\"name\":\"1.0.0\"}]}");
+        using var client = new HttpClient(handler);
+        var provider = new McpLifecycleProvider(new McpRepositoryProviderOptions("githubbie", new Uri("http://localhost/mcp"), "github"), new ClientFactory(client));
+
+        LifecycleResult result = await provider.ExecuteAsync(new LifecycleRequest("Moyai", "source", null, LifecycleAction.ReleaseRetag, "1.2.3", null, null, null, TagName: "release-1.2.3", CurrentTagName: "stale"));
+
+        Assert.False(result.Ok);
+        Assert.Equal("provider_not_found", result.ErrorCode);
+        Assert.DoesNotContain(handler.Calls, static call => call.Tool == "github_release_update");
+    }
+
+    [Fact]
     public async Task GithubRetagFailsWhenTheProviderKeepsAnotherTag()
     {
         using var handler = new ProviderHandler(mutationResult: "{\"ok\":true,\"data\":{\"id\":42,\"tag\":\"v1.2.3\",\"draft\":false}}");
@@ -290,7 +336,7 @@ public sealed class LifecycleProviderTransportTests
         public HttpClient CreateClient(string name) => client;
     }
 
-    private sealed class ProviderHandler(bool ok = true, string? existingRelease = null, string? tagResult = null, string? mutationResult = null) : HttpMessageHandler
+    private sealed class ProviderHandler(bool ok = true, string? existingRelease = null, string? tagResult = null, string? mutationResult = null, string? listResult = null) : HttpMessageHandler
     {
         public List<(string Tool, JsonElement Arguments)> Calls { get; } = [];
         public string? CalledTool { get; private set; }
@@ -316,6 +362,10 @@ public sealed class LifecycleProviderTransportTests
                 if (calledTool.EndsWith("release_get", StringComparison.Ordinal))
                 {
                     payload = existingRelease ?? JsonSerializer.Serialize(new { ok = false, data = (object?)null, error = new { code = "release_not_found", message = "Release was not found." } });
+                }
+                else if (calledTool.EndsWith("release_list", StringComparison.Ordinal))
+                {
+                    payload = listResult ?? JsonSerializer.Serialize(new { ok = true, data = Array.Empty<object>() });
                 }
                 else if (calledTool.EndsWith("tag_get", StringComparison.Ordinal))
                 {

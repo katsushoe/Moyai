@@ -264,6 +264,11 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
             if (string.IsNullOrWhiteSpace(request.CurrentTagName)) getArguments["version"] = request.Version;
             else getArguments["tag"] = request.CurrentTagName;
             LifecycleResult found = await client.CallAsync("github_release_get", getArguments, operation, cancellationToken).ConfigureAwait(false);
+            if (!found.Ok && found.ErrorCode == "provider_not_found" && !string.IsNullOrWhiteSpace(request.Version))
+            {
+                // 記録のTagとGitHubがずれている場合（Release ID指定で付け直した後など）は、版名のReleaseを一覧から探し直す。
+                found = await FindReleaseByNameAsync(client, request, operation, found, cancellationToken).ConfigureAwait(false);
+            }
             if (!found.Ok) return found;
             releaseId = found.ResourceId;
             if (releaseId is null) return Invalid(operation, "Provider release lookup returned no release id.");
@@ -280,6 +285,45 @@ public sealed class McpLifecycleProvider : ILifecycleProvider
         };
         LifecycleResult updated = await client.CallAsync("github_release_update", arguments, operation, cancellationToken).ConfigureAwait(false);
         return updated.Ok ? VerifyTag(updated with { ResourceId = releaseId }, tagName) : updated;
+    }
+
+    /// <summary>
+    /// 記録のTagで見つからないGitHub Releaseを、Release名（Moyaiは版番号を名前にする）で一覧から探します。
+    /// 1件だけ一致した場合にそのRelease IDを返し、0件なら元の未検出結果、複数件なら`provider_conflict`を返します。
+    /// </summary>
+    private static async Task<LifecycleResult> FindReleaseByNameAsync(ToolCaller client, LifecycleRequest request, string operation, LifecycleResult notFound, CancellationToken cancellationToken)
+    {
+        var arguments = new Dictionary<string, object?> { ["repository"] = request.RepositoryId };
+        LifecycleResult listed = await client.CallAsync("github_release_list", arguments, operation, cancellationToken).ConfigureAwait(false);
+        if (!listed.Ok) return listed;
+        if (string.IsNullOrWhiteSpace(listed.Output)) return Invalid(operation, "Provider release list returned no data.");
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(listed.Output);
+            if (!document.RootElement.TryGetProperty("data", out JsonElement data) || data.ValueKind != JsonValueKind.Array)
+                return Invalid(operation, "Provider release list returned no data array.");
+            var matches = data.EnumerateArray()
+                .Where(release => release.ValueKind == JsonValueKind.Object
+                    && release.TryGetProperty("name", out JsonElement name) && name.ValueKind == JsonValueKind.String
+                    && string.Equals(name.GetString(), request.Version, StringComparison.Ordinal))
+                .Select(static release => (
+                    Id: release.TryGetProperty("id", out JsonElement id) && id.TryGetInt64(out long value) ? value : (long?)null,
+                    Tag: release.TryGetProperty("tag", out JsonElement tag) && tag.ValueKind == JsonValueKind.String ? tag.GetString() : null))
+                .ToList();
+            if (matches.Count == 0) return notFound;
+            if (matches.Count > 1)
+            {
+                return new(false, operation, listed.Output, "provider_conflict",
+                    $"Several provider releases are named '{request.Version}' (tags: {string.Join(", ", matches.Select(static match => match.Tag ?? "missing"))}). Retag by providerReleaseId instead.");
+            }
+            return matches[0].Id is long releaseId
+                ? listed with { ResourceId = releaseId }
+                : Invalid(operation, "Provider release list returned a release without an id.");
+        }
+        catch (JsonException exception)
+        {
+            return Invalid(operation, exception.Message);
+        }
     }
 
     /// <summary>Githubie応答の`data.tag`が期待Tagと異なる場合は、公開済みでも失敗として扱います。</summary>

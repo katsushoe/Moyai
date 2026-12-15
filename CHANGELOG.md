@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4.2
+
+- `release_retag` by `version` now also works when the release record's tag no longer matches GitHub (for example after a retag by `providerReleaseId`). If no release has the recorded tag, Moyai looks for the one GitHub release named after the version and retags it. Several releases with that name fail with `provider_conflict`; none keeps `provider_not_found`.
+
 ## 2.1.4.1
 
 - Fixed publishing a GitHub release whose `tagName` is not `v{version}`: Githubie rejects `version` together with any other tag as `invalid_release`, so Moyai now sends only that tag, with the version as the release name and `draft` set explicitly. Publishing a draft also passes the expected tag as `tag_name`, so the release does not stay on an `untagged-…` tag.
