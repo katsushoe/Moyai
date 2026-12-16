@@ -208,6 +208,16 @@ public sealed class MoyaiTools(ProjectService projects, ProjectQueryService quer
     public Task<BranchProtectionResult> BranchProtectionUpdate(string project, string branch, BranchProtectionEdit edit, bool createIfMissing = false, CancellationToken cancellationToken = default) =>
         WithConfigurationErrors(() => routing.ExecuteBranchProtectionAsync(project, branch, RepositoryOperation.BranchProtectionUpdate, edit, createIfMissing, cancellationToken));
 
+    /// <summary>ホスティング側RepositoryのDescriptionを読み取ります。</summary>
+    [McpServerTool(Name = "repository_description_get", ReadOnly = true, Destructive = false, OpenWorld = true), Description("Reads the hosting repository's owner, name, default branch and Description for a registered Project through the Githubie owner route. Other Providers return provider_capability_missing without dispatch.")]
+    public Task<RepositoryDescriptionResult> RepositoryDescriptionGet(string project, CancellationToken cancellationToken = default) =>
+        WithConfigurationErrors(() => routing.ExecuteRepositoryDescriptionAsync(project, RepositoryOperation.DescriptionGet, cancellationToken: cancellationToken));
+
+    /// <summary>ホスティング側RepositoryのDescriptionを置き換えます。</summary>
+    [McpServerTool(Name = "repository_description_update", Destructive = true, Idempotent = true, OpenWorld = true), Description("Replaces the hosting repository Description for a registered Project through the Githubie owner route. An empty string clears it; at most 350 characters and no control characters. Other Providers return provider_capability_missing without dispatch. Unknown outcomes are not replayed; read with repository_description_get.")]
+    public Task<RepositoryDescriptionResult> RepositoryDescriptionUpdate(string project, string description, CancellationToken cancellationToken = default) =>
+        WithConfigurationErrors(() => routing.ExecuteRepositoryDescriptionAsync(project, RepositoryOperation.DescriptionUpdate, description, cancellationToken));
+
     /// <summary>classic ruleだけを削除し、rulesetの解除を意味しません。</summary>
     [McpServerTool(Name = "branch_protection_delete", Destructive = true, OpenWorld = true), Description("Deletes only the classic exact-branch protection rule, through Githubie Desktop approval and Moyai audit. Does not alter rulesets or Provider push policy. Requires explicit capability and dedicated authority. Unknown outcomes are not replayed; reconcile with a separate read.")]
     public Task<BranchProtectionResult> BranchProtectionDelete(string project, string branch, CancellationToken cancellationToken = default) =>

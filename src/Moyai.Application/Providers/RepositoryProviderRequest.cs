@@ -33,7 +33,8 @@ public sealed record RepositoryProviderRequest(
     PullRequestPublicationInput? Publication = null,
     string? PublicationOperationId = null,
     RepositoryMergeInput? RepositoryMerge = null,
-    RepositoryCreateInput? RepositoryCreate = null)
+    RepositoryCreateInput? RepositoryCreate = null,
+    string? RepositoryDescription = null)
 {
     /// <summary>Providerの登録IDを返します。未設定時は従来のProject名です。</summary>
     public string RepositoryId => ProviderRepositoryId ?? Project;

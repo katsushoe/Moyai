@@ -93,6 +93,17 @@ public static class RepositoryProviderContract
             }
             return arguments;
         }
+        if (request.Operation is RepositoryOperation.DescriptionGet or RepositoryOperation.DescriptionUpdate)
+        {
+            if (toolPrefix != "github") throw new ArgumentException("Repository description contract is not enabled for this Provider.");
+            if (request.Operation == RepositoryOperation.DescriptionUpdate)
+            {
+                if (!RepositoryDescriptionResult.IsValidDescription(request.RepositoryDescription)) throw new ArgumentException("Description is invalid.");
+                arguments["description"] = request.RepositoryDescription;
+            }
+            else if (request.RepositoryDescription is not null) throw new ArgumentException("Description belongs to update only.");
+            return arguments;
+        }
         if (request.Operation == RepositoryOperation.RepositoryMerge)
         {
             if (toolPrefix != "github") throw new ArgumentException("Local merge contract is not enabled for this Provider.");

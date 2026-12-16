@@ -35,6 +35,8 @@ public enum RepositoryOperation
     BranchProtectionDelete,
     RepositoryMerge,
     RepositoryCreate,
+    DescriptionGet,
+    DescriptionUpdate,
 }
 
 /// <summary>Repository操作のProvider契約名を提供します。</summary>
@@ -66,6 +68,8 @@ public static class RepositoryOperationNames
         RepositoryOperation.BranchProtectionDelete => "branch_protection_delete",
         RepositoryOperation.RepositoryMerge => "repository_merge",
         RepositoryOperation.RepositoryCreate => "repository_create",
+        RepositoryOperation.DescriptionGet => "repository_description_get",
+        RepositoryOperation.DescriptionUpdate => "repository_description_update",
         RepositoryOperation.TagCreate => "tag_create",
         RepositoryOperation.TagDelete => "tag_delete",
         RepositoryOperation.TagPush => "tag_push",
