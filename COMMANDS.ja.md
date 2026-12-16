@@ -65,6 +65,12 @@ Projectは登録済み（先に`project_ensure`。未登録なら`project_not_fo
 
 成功すると、Projectへ`repositoryUrl`（`https://github.com/<owner>/<name>.git`）、使用したGithubie Provider、Provider登録ID、指定時は`sourcePath`を1回の版更新で記録します（`project_repository_created`イベント）。Providerのエラーコード（`repository_already_exists`、`permission_denied`、`authentication_failed`、`approval_denied`、`remote_already_configured`、`token_unavailable`）はそのまま返します。作成後にProjectを更新できなかった場合は`project_update_failed`です。もう一度作成せず、`project_configure`と`project_provider_repository_set`で値を設定してください。`resultUnknown`がtrueの場合は、次の要求の前にGitHubを確認してください。Moyaiは自動再送しません。[ADR0029](docs/adr/0029-provider-repository-create.md)を参照してください。
 
+## リポジトリDescription（2.1.5.0）
+
+MCP `repository_description_get(project)`／`repository_description_update(project, description)`、CLI `moyaictl repository-description-get --project <name>`／`moyaictl repository-description-update --project <name> --description <説明>`で、Githubieの`github_repository_description_get`／`github_repository_description_update`を使ってGitHubリポジトリのDescriptionを取得・置き換えます。例：`moyaictl repository-description-update --project Example --description "Example service"`。
+
+結果は`RepositoryDescriptionResult`（`ok`、`operation`、`project`、`provider`、`repository`＝`owner`／`name`／`defaultBranch`／`description`、`error`＝`code`／`outcome`／`retryable`／`suggestedAction`）です。`description=""`でDescriptionを削除します（結果は`null`）。350文字を超える値や改行などの制御文字を含む値は、送信せずに`repository_description_invalid`を返します。Githubieの所有者経路だけを使い、Githubieが所有者`operations`に両Toolを載せている場合だけ送信します。Buckettie、旧来の静的経路、それ以外のGithubie構成では送信せずに`provider_capability_missing`（`suggestedAction=use_supported_provider`）を返し、別経路へ切り替えません。Providerのエラーコードはそのまま返します。更新の結果が失われた場合や、返ったDescriptionが要求値と違う場合は`outcome`が`unknown`です。次の更新の前に`repository_description_get`で確認してください。Moyaiは自動再送しません。Topicsにはまだ対応していません。
+
 ## ローカルmerge（2.1.1.0）
 
 MCP `repository_merge(project, branch, expectedHead, sourceKind, source, expectedSourceSha, fastForward, message?, resolutions?)`、CLI `moyaictl repository-merge --project <name> --branch <current-branch> --expected-head <full-SHA> --source-kind <branch|remote_branch|tag|commit> --source <name|full-SHA> --expected-source-sha <full-SHA> --fast-forward <allow|never|only> [--message <text>] [--resolutions <JSON-array>]`で、明示した取り込み元を現在checkout中のローカルブランチへGithubie経由でmergeします。pushは行いません。例：`moyaictl repository-merge --project Example --branch develop --expected-head <40桁SHA> --source-kind remote_branch --source origin/main --expected-source-sha <40桁SHA> --fast-forward never`。

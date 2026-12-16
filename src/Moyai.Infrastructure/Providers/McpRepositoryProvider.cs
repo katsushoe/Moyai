@@ -40,6 +40,7 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         if (IsProtection(request.Operation)) return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
         // 作成は再送しない状態変更で、Assertion Scopeの対象外のため、読み取り再試行の判定を通しません。
         if (request.Operation == RepositoryOperation.RepositoryCreate) return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
+        if (IsDescription(request.Operation)) return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
         RepositoryProviderResult result = await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
         bool read = _options.UsesWindowsOwnerAuthentication
             ? (_options.UsesGithubieUserHost ? GithubieOwnerContract.IsRead(RepositoryProviderContract.ToolName(_options.ToolPrefix, request.Operation))
@@ -77,6 +78,13 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
                 return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Repository creation is only agreed for the Githubie owner route; operation not dispatched.");
             try { (request.RepositoryCreate ?? throw new ArgumentException("Repository creation input is required.")).Validate(); }
             catch (ArgumentException exception) { return new(false, request.Operation.ContractName(), null, "repository_create_invalid", exception.Message); }
+        }
+        if (IsDescription(request.Operation))
+        {
+            if (!_options.UsesGithubieUserHost || !request.UseWindowsOwnerAuthentication)
+                return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Repository description is only agreed for the Githubie owner route; operation not dispatched.");
+            try { _ = RepositoryProviderContract.Arguments(_options.ToolPrefix, request); }
+            catch (ArgumentException) { return new(false, request.Operation.ContractName(), null, "repository_description_invalid", "Description input is invalid."); }
         }
         bool prCreate = request.Operation == RepositoryOperation.PullRequestCreate;
         bool prState = request.Operation is RepositoryOperation.PullRequestGet or RepositoryOperation.PullRequestMerge;
@@ -250,6 +258,8 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         }
         finally { connection?.Dispose(); }
     }
+
+    private static bool IsDescription(RepositoryOperation operation) => operation is RepositoryOperation.DescriptionGet or RepositoryOperation.DescriptionUpdate;
 
     /// <summary>ProviderのCapabilityに含まれないversion／capability照会は、Bootstrapとして無Assertionで呼び出します。</summary>
     private bool IsBootstrapWithoutAssertion(RepositoryOperation operation, string toolName) =>

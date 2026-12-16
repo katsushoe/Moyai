@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.5.0
+
+- Added `repository_description_get` and `repository_description_update` (CLI `repository-description-get` / `repository-description-update`), which read and replace the GitHub repository Description of a registered Project through Githubie's `github_repository_description_get` / `github_repository_description_update` on the owner route. The result has `repository.owner`, `repository.name`, `repository.defaultBranch` and `repository.description`. An empty string clears the Description; values over 350 characters or with control characters return `repository_description_invalid` without dispatch. Support is judged from Githubie's owner `operations` list and published tools; Buckettie, the legacy static route and a Githubie that does not list the tools return `provider_capability_missing` without dispatch. An update whose result is lost or does not show the requested value returns outcome `unknown` and is not retried.
+
 ## 2.1.4.2
 
 - `release_retag` by `version` now also works when the release record's tag no longer matches GitHub (for example after a retag by `providerReleaseId`). If no release has the recorded tag, Moyai looks for the one GitHub release named after the version and retags it. Several releases with that name fail with `provider_conflict`; none keeps `provider_not_found`.
