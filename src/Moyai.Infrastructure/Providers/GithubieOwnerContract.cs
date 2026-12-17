@@ -53,6 +53,8 @@ internal sealed class GithubieOwnerContract
         // Description専用の能力フラグはなく、所有者経路のoperations一覧と公開Tool一覧の両方に載っていることで対応を判定します。
         ["github_repository_description_get"] = null,
         ["github_repository_description_update"] = null,
+        ["github_repository_topics_get"] = "repository_topics",
+        ["github_repository_topics_update"] = "repository_topics",
     };
 
     private readonly JsonElement _data;
@@ -115,7 +117,7 @@ internal sealed class GithubieOwnerContract
         or "github_repository_diff" or "github_repository_settings_get" or "github_repository_stash_list" or "github_branch_get"
         or "github_branch_list" or "github_tag_get" or "github_tag_list" or "github_pr_get" or "github_pr_list" or "github_pr_diff"
         or "github_pr_publish_status" or "github_release_get" or "github_release_list" or "github_branch_protection_get"
-        or "github_repository_description_get";
+        or "github_repository_description_get" or "github_repository_topics_get";
 
     private static JsonElement Data(JsonElement root) => root.ValueKind == JsonValueKind.Object && root.TryGetProperty("data", out JsonElement data) ? data : root;
     private static ProviderAuthenticationException Missing() => new("provider_capability_missing");

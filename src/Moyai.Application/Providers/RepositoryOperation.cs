@@ -37,6 +37,8 @@ public enum RepositoryOperation
     RepositoryCreate,
     DescriptionGet,
     DescriptionUpdate,
+    TopicsGet,
+    TopicsUpdate,
 }
 
 /// <summary>Repository操作のProvider契約名を提供します。</summary>
@@ -70,6 +72,8 @@ public static class RepositoryOperationNames
         RepositoryOperation.RepositoryCreate => "repository_create",
         RepositoryOperation.DescriptionGet => "repository_description_get",
         RepositoryOperation.DescriptionUpdate => "repository_description_update",
+        RepositoryOperation.TopicsGet => "repository_topics_get",
+        RepositoryOperation.TopicsUpdate => "repository_topics_update",
         RepositoryOperation.TagCreate => "tag_create",
         RepositoryOperation.TagDelete => "tag_delete",
         RepositoryOperation.TagPush => "tag_push",
