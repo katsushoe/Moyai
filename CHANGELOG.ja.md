@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 2.1.6.0
+
+- 登録済みProjectのGitHubリポジトリのTopicsを、Githubieの所有者経路で取得・置き換える`repository_topics_get`と`repository_topics_update`（CLIは`repository-topics-get`／`repository-topics-update`）を追加しました。更新は一覧全体を置き換え、空の一覧ですべて削除します。不正なTopicは送信せずに`repository_topics_invalid`を返します。Githubie 2.2.7.0以降（`repository_topics: true`）が必要で、ほかのProviderやそれより古いGithubieでは、送信せずに`provider_capability_missing`を返します。更新の結果が失われた場合や要求どおりのTopicsを確認できない場合は、`outcome`を`unknown`とし、自動再送しません。
+
+## 2.1.5.0
+
+- 登録済みProjectのGitHubリポジトリのDescriptionを、Githubieの所有者経路で取得・置き換える`repository_description_get`と`repository_description_update`（CLIは`repository-description-get`／`repository-description-update`）を追加しました。空文字列で削除します。350文字を超える値や制御文字を含む値は、送信せずに`repository_description_invalid`を返します。Buckettie、旧来の静的経路、Toolを公開していないGithubieでは、送信せずに`provider_capability_missing`を返します。更新の結果が失われた場合や要求値を確認できない場合は、`outcome`を`unknown`とし、自動再送しません。
+
 ## 2.1.4.2
 
 - `version`指定の`release_retag`が、Release記録のTagとGitHubがずれている場合（`providerReleaseId`指定で付け直した後など）にも使えるようにしました。記録のTagでReleaseが見つからないときは、版番号を名前に持つGitHub Releaseを一覧から1件探して付け直します。同名のReleaseが複数ある場合は`provider_conflict`、見つからない場合は従来どおり`provider_not_found`を返します。

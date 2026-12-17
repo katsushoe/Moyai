@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.6.0
+
+- Added `repository_topics_get` and `repository_topics_update` (CLI `repository-topics-get` / `repository-topics-update`), which read and replace the GitHub repository Topics of a registered Project through Githubie's owner route. The update replaces the whole list and an empty list removes all Topics; invalid topics return `repository_topics_invalid` without dispatch. Githubie 2.2.7.0 or later (`repository_topics: true`) is required; other Providers and older Githubie versions return `provider_capability_missing` without dispatch. An update whose result is lost or does not show the requested Topics returns outcome `unknown` and is not retried.
+
 ## 2.1.5.0
 
 - Added `repository_description_get` and `repository_description_update` (CLI `repository-description-get` / `repository-description-update`), which read and replace the GitHub repository Description of a registered Project through Githubie's `github_repository_description_get` / `github_repository_description_update` on the owner route. The result has `repository.owner`, `repository.name`, `repository.defaultBranch` and `repository.description`. An empty string clears the Description; values over 350 characters or with control characters return `repository_description_invalid` without dispatch. Support is judged from Githubie's owner `operations` list and published tools; Buckettie, the legacy static route and a Githubie that does not list the tools return `provider_capability_missing` without dispatch. An update whose result is lost or does not show the requested value returns outcome `unknown` and is not retried.

@@ -69,7 +69,13 @@ Projectは登録済み（先に`project_ensure`。未登録なら`project_not_fo
 
 MCP `repository_description_get(project)`／`repository_description_update(project, description)`、CLI `moyaictl repository-description-get --project <name>`／`moyaictl repository-description-update --project <name> --description <説明>`で、Githubieの`github_repository_description_get`／`github_repository_description_update`を使ってGitHubリポジトリのDescriptionを取得・置き換えます。例：`moyaictl repository-description-update --project Example --description "Example service"`。
 
-結果は`RepositoryDescriptionResult`（`ok`、`operation`、`project`、`provider`、`repository`＝`owner`／`name`／`defaultBranch`／`description`、`error`＝`code`／`outcome`／`retryable`／`suggestedAction`）です。`description=""`でDescriptionを削除します（結果は`null`）。350文字を超える値や改行などの制御文字を含む値は、送信せずに`repository_description_invalid`を返します。Githubieの所有者経路だけを使い、Githubieが所有者`operations`に両Toolを載せている場合だけ送信します。Buckettie、旧来の静的経路、それ以外のGithubie構成では送信せずに`provider_capability_missing`（`suggestedAction=use_supported_provider`）を返し、別経路へ切り替えません。Providerのエラーコードはそのまま返します。更新の結果が失われた場合や、返ったDescriptionが要求値と違う場合は`outcome`が`unknown`です。次の更新の前に`repository_description_get`で確認してください。Moyaiは自動再送しません。Topicsにはまだ対応していません。
+結果は`RepositoryDescriptionResult`（`ok`、`operation`、`project`、`provider`、`repository`＝`owner`／`name`／`defaultBranch`／`description`、`error`＝`code`／`outcome`／`retryable`／`suggestedAction`）です。`description=""`でDescriptionを削除します（結果は`null`）。350文字を超える値や改行などの制御文字を含む値は、送信せずに`repository_description_invalid`を返します。Githubieの所有者経路だけを使い、Githubieが所有者`operations`に両Toolを載せている場合だけ送信します。Buckettie、旧来の静的経路、それ以外のGithubie構成では送信せずに`provider_capability_missing`（`suggestedAction=use_supported_provider`）を返し、別経路へ切り替えません。Providerのエラーコードはそのまま返します。更新の結果が失われた場合や、返ったDescriptionが要求値と違う場合は`outcome`が`unknown`です。次の更新の前に`repository_description_get`で確認してください。Moyaiは自動再送しません。
+
+## リポジトリTopics（2.1.6.0）
+
+MCP `repository_topics_get(project)`／`repository_topics_update(project, topics[])`、CLI `moyaictl repository-topics-get --project <name>`／`moyaictl repository-topics-update --project <name> --topics <topic1,topic2,...>`で、Githubieの`github_repository_topics_get`／`github_repository_topics_update`を使ってGitHubリポジトリのTopics（About欄の分類ラベル）を取得・置き換えます。例：`moyaictl repository-topics-update --project Example --topics csharp,windows`。
+
+更新は一覧全体を置き換えます。空配列（CLIは`--topics ""`）ですべて削除します。各Topicは英小文字・数字・ハイフンだけの1〜50文字で、先頭は英小文字か数字、最大20件、重複不可です。それ以外は送信せずに`repository_topics_invalid`を返します。結果は`RepositoryTopicsResult`（`ok`、`operation`、`project`、`provider`、`repository`＝`owner`／`name`／`topics`、`error`はDescriptionと同じ形）です。Githubieの所有者経路だけを使い、Githubieが`repository_topics=true`を返し、所有者`operations`にToolを載せている場合（Githubie 2.2.7.0以降）だけ送信します。Buckettie、旧来の静的経路、それより古いGithubieでは送信せずに`provider_capability_missing`（`suggestedAction=use_supported_provider`）を返します。Providerのエラーコードはそのまま返します。更新の結果が失われた場合や、返ったTopicsが要求と違う場合（並び順は無視）は`outcome`が`unknown`です。次の更新の前に`repository_topics_get`で確認してください。Moyaiは自動再送しません。
 
 ## ローカルmerge（2.1.1.0）
 

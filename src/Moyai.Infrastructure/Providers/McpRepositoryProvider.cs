@@ -82,9 +82,13 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         if (IsDescription(request.Operation))
         {
             if (!_options.UsesGithubieUserHost || !request.UseWindowsOwnerAuthentication)
-                return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Repository description is only agreed for the Githubie owner route; operation not dispatched.");
+                return new(false, request.Operation.ContractName(), null, "provider_capability_missing", "Repository description and topics are only agreed for the Githubie owner route; operation not dispatched.");
             try { _ = RepositoryProviderContract.Arguments(_options.ToolPrefix, request); }
-            catch (ArgumentException) { return new(false, request.Operation.ContractName(), null, "repository_description_invalid", "Description input is invalid."); }
+            catch (ArgumentException)
+            {
+                string code = request.Operation is RepositoryOperation.TopicsGet or RepositoryOperation.TopicsUpdate ? "repository_topics_invalid" : "repository_description_invalid";
+                return new(false, request.Operation.ContractName(), null, code, "Repository metadata input is invalid.");
+            }
         }
         bool prCreate = request.Operation == RepositoryOperation.PullRequestCreate;
         bool prState = request.Operation is RepositoryOperation.PullRequestGet or RepositoryOperation.PullRequestMerge;
@@ -259,7 +263,8 @@ public sealed partial class McpRepositoryProvider : IRepositoryProvider
         finally { connection?.Dispose(); }
     }
 
-    private static bool IsDescription(RepositoryOperation operation) => operation is RepositoryOperation.DescriptionGet or RepositoryOperation.DescriptionUpdate;
+    private static bool IsDescription(RepositoryOperation operation) => operation is RepositoryOperation.DescriptionGet or RepositoryOperation.DescriptionUpdate
+        or RepositoryOperation.TopicsGet or RepositoryOperation.TopicsUpdate;
 
     /// <summary>ProviderのCapabilityに含まれないversion／capability照会は、Bootstrapとして無Assertionで呼び出します。</summary>
     private bool IsBootstrapWithoutAssertion(RepositoryOperation operation, string toolName) =>

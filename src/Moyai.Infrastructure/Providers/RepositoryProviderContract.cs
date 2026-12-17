@@ -102,6 +102,19 @@ public static class RepositoryProviderContract
                 arguments["description"] = request.RepositoryDescription;
             }
             else if (request.RepositoryDescription is not null) throw new ArgumentException("Description belongs to update only.");
+            if (request.RepositoryTopics is not null) throw new ArgumentException("Topics belong to the topics update only.");
+            return arguments;
+        }
+        if (request.Operation is RepositoryOperation.TopicsGet or RepositoryOperation.TopicsUpdate)
+        {
+            if (toolPrefix != "github") throw new ArgumentException("Repository topics contract is not enabled for this Provider.");
+            if (request.Operation == RepositoryOperation.TopicsUpdate)
+            {
+                if (!RepositoryTopicsResult.IsValidTopics(request.RepositoryTopics)) throw new ArgumentException("Topics are invalid.");
+                arguments["topics"] = request.RepositoryTopics;
+            }
+            else if (request.RepositoryTopics is not null) throw new ArgumentException("Topics belong to update only.");
+            if (request.RepositoryDescription is not null) throw new ArgumentException("Description belongs to the description update only.");
             return arguments;
         }
         if (request.Operation == RepositoryOperation.RepositoryMerge)
