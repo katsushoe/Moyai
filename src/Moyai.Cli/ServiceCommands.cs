@@ -2,7 +2,6 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
-using Microsoft.Win32;
 using Moyai.Configuration;
 
 namespace Moyai.Cli;
@@ -10,9 +9,7 @@ namespace Moyai.Cli;
 /// <summary>User-profile initialization and logged-on host lifecycle operations.</summary>
 public static class ServiceCommands
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValue = "Akatsukisoft.Moyai.Tray";
-    private sealed record ProfileTransaction(string? OriginalAutostart, string? AppliedAutostart, string? CreatedConfigPath = null, string? CreatedConfigContent = null);
+    private sealed record ProfileTransaction(TrayAutostartState OriginalAutostart, TrayAutostartState? AppliedAutostart, string? CreatedConfigPath = null, string? CreatedConfigContent = null);
 
     public static void InitializeConfig(string path)
     {
@@ -98,23 +95,22 @@ public static class ServiceCommands
 
     public static object SetAutostart(string command, string? trayExecutable = null)
     {
-        using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey, true)
-            ?? throw new InvalidOperationException("Cannot open the current user's startup settings.");
-        string tray = Path.GetFullPath(trayExecutable ?? Path.Combine(AppContext.BaseDirectory, "tray", "Moyai.Tray.exe"));
+        var autostart = TrayAutostart.ForCurrentUser();
+        string tray = TrayPath(trayExecutable);
         if (command == "status")
         {
-            string? value = key.GetValue(RunValue) as string;
+            string? value = autostart.EnabledCommand();
             return new { ok = true, enabled = value is not null, command = value };
         }
         if (command == "enable")
         {
             if (!File.Exists(tray)) throw new FileNotFoundException("Moyai tray executable is missing.", tray);
-            key.SetValue(RunValue, $"\"{tray}\" --autostart", RegistryValueKind.String);
+            autostart.Enable(tray);
             return new { ok = true, enabled = true };
         }
         if (command == "disable")
         {
-            key.DeleteValue(RunValue, false);
+            autostart.Disable();
             return new { ok = true, enabled = false };
         }
         throw new ArgumentException("Unknown autostart command.");
@@ -122,37 +118,33 @@ public static class ServiceCommands
 
     public static void RemoveProductAutostart(string transactionId, string? trayExecutable = null)
     {
-        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKey, true);
-        if (key is null) { SaveTransaction(transactionId, new(null, null)); return; }
-        string? value = key.GetValue(RunValue) as string;
-        string expected = $"\"{Path.GetFullPath(trayExecutable ?? Path.Combine(AppContext.BaseDirectory, "tray", "Moyai.Tray.exe"))}\"";
-        bool owned = value?.StartsWith(expected, StringComparison.OrdinalIgnoreCase) == true;
-        SaveTransaction(transactionId, new(value, owned ? null : value));
-        if (owned) key.DeleteValue(RunValue, false);
+        var autostart = TrayAutostart.ForCurrentUser();
+        string tray = TrayPath(trayExecutable);
+        ApplyAutostart(autostart, transactionId, new(autostart.Capture(), null), () => autostart.RemoveOwned(tray));
     }
 
     /// <param name="enableAutostart">True for a new product installation (not an upgrade or repair): autostart is registered
-    /// even when an earlier configuration was kept. Otherwise autostart is registered only for a new configuration.</param>
+    /// even when an earlier configuration was kept. Otherwise autostart is registered only for a new configuration, and an
+    /// existing Run-key registration is moved to Task Scheduler.</param>
     public static void InitializeUserProfile(string configPath, string transactionId, string? trayExecutable = null, bool enableAutostart = false)
     {
-        using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey, true)
-            ?? throw new InvalidOperationException("Cannot open the current user's startup settings.");
-        string? original = key.GetValue(RunValue) as string;
+        var autostart = TrayAutostart.ForCurrentUser();
         bool newProfile = !File.Exists(configPath);
-        bool registerAutostart = newProfile || enableAutostart;
-        string tray = Path.GetFullPath(trayExecutable ?? Path.Combine(AppContext.BaseDirectory, "tray", "Moyai.Tray.exe"));
-        string? applied = registerAutostart ? $"\"{tray}\" --autostart" : original;
+        string tray = TrayPath(trayExecutable);
         string fullConfigPath = Path.GetFullPath(configPath);
         string? initialConfig = newProfile ? CreateInitialConfig() : null;
-        SaveTransaction(transactionId, new(original, applied, newProfile ? fullConfigPath : null, initialConfig));
-        if (newProfile)
+        ApplyAutostart(autostart, transactionId, new(autostart.Capture(), null, newProfile ? fullConfigPath : null, initialConfig), () =>
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(fullConfigPath)!);
-            Directory.CreateDirectory(Path.Combine(MoyaiSettings.ProfileDirectory, "data"));
-            WriteTextAtomically(fullConfigPath, initialConfig!, overwrite: false);
-        }
-        else _ = MoyaiSettings.Load(fullConfigPath);
-        if (registerAutostart) _ = SetAutostart("enable", tray);
+            if (newProfile)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(fullConfigPath)!);
+                Directory.CreateDirectory(Path.Combine(MoyaiSettings.ProfileDirectory, "data"));
+                WriteTextAtomically(fullConfigPath, initialConfig!, overwrite: false);
+            }
+            else _ = MoyaiSettings.Load(fullConfigPath);
+            if (newProfile || enableAutostart) _ = SetAutostart("enable", tray);
+            else autostart.MigrateRunValue(tray);
+        });
     }
 
     public static void FinishProfileTransaction(string phase, string transactionId)
@@ -163,14 +155,10 @@ public static class ServiceCommands
             ?? throw new InvalidOperationException("Invalid user-profile transaction record.");
         if (phase == "rollback")
         {
-            using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey, true)
-                ?? throw new InvalidOperationException("Cannot open the current user's startup settings.");
-            string? current = key.GetValue(RunValue) as string;
-            if (StringComparer.Ordinal.Equals(current, transaction.AppliedAutostart))
-            {
-                if (transaction.OriginalAutostart is null) key.DeleteValue(RunValue, false);
-                else key.SetValue(RunValue, transaction.OriginalAutostart, RegistryValueKind.String);
-            }
+            // 適用後の記録がない場合は途中で失敗しているため、元へ戻します。適用後に変更されていれば、その変更を残します。
+            var autostart = TrayAutostart.ForCurrentUser();
+            if (transaction.AppliedAutostart is null || transaction.AppliedAutostart == autostart.Capture())
+                autostart.Restore(transaction.OriginalAutostart);
             if (transaction.CreatedConfigPath is { } createdPath && File.Exists(createdPath)
                 && StringComparer.Ordinal.Equals(File.ReadAllText(createdPath), transaction.CreatedConfigContent))
                 File.Delete(createdPath);
@@ -178,6 +166,16 @@ public static class ServiceCommands
         else if (phase != "commit") throw new ArgumentException("Profile transaction phase must be commit or rollback.");
         File.Delete(path);
     }
+
+    private static void ApplyAutostart(TrayAutostart autostart, string transactionId, ProfileTransaction transaction, Action apply)
+    {
+        SaveTransaction(transactionId, transaction);
+        apply();
+        SaveTransaction(transactionId, transaction with { AppliedAutostart = autostart.Capture() });
+    }
+
+    private static string TrayPath(string? trayExecutable) =>
+        Path.GetFullPath(trayExecutable ?? Path.Combine(AppContext.BaseDirectory, "tray", "Moyai.Tray.exe"));
 
     private static int GetAvailablePort()
     {

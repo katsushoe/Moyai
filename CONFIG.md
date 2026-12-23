@@ -121,7 +121,7 @@ Do not install a development MSI over the running instance without approval. Can
 
 ## Automatic Windows startup
 
-New installations enable the tray controller at Windows logon. Host process state and autostart are independent. The control pipe is restricted to the current Windows user. Runtime database, key scope and logs remain user scoped; operational configuration and the persisted endpoint are owned by the configured Windows owner. Other users do not get an alternative configuration.
+New installations enable the tray controller at Windows logon through the Task Scheduler task `Akatsukisoft.Moyai.Tray.<user SID>`. Host process state and autostart are independent. The control pipe is restricted to the current Windows user. Runtime database, key scope and logs remain user scoped; operational configuration and the persisted endpoint are owned by the configured Windows owner. Other users do not get an alternative configuration.
 
 CLI management commands: `host start`, `host stop`, `host restart`, `host status`, and `autostart enable|disable|status`. Disabling autostart does not stop a running host, and stopping the host does not disable autostart. Business commands fail when that user's endpoint is unavailable and never fall back to another profile or SQLite.
 

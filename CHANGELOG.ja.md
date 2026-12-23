@@ -1,5 +1,9 @@
 # 変更履歴
 
+## 2.1.7.0
+
+- トレイの自動起動を、レジストリの`Run`キーからユーザー別のタスク スケジューラのタスクへ変更しました。サインイン時にエクスプローラーが異常終了しても、トレイとMCPホストが起動します。更新時は既存の`Run`キーの登録をタスクへ移し、自動起動を無効にしていた場合（Windowsのスタートアップ設定で無効にした場合を含む）は無効のままにします。トレイのメニューと`autostart enable|disable|status`の使い方は変わりません。アンインストール時はタスクを削除し、インストールの取り消し時は以前の登録へ戻します。ADR 0030を参照してください。
+
 ## 2.1.6.0
 
 - 登録済みProjectのGitHubリポジトリのTopicsを、Githubieの所有者経路で取得・置き換える`repository_topics_get`と`repository_topics_update`（CLIは`repository-topics-get`／`repository-topics-update`）を追加しました。更新は一覧全体を置き換え、空の一覧ですべて削除します。不正なTopicは送信せずに`repository_topics_invalid`を返します。Githubie 2.2.7.0以降（`repository_topics: true`）が必要で、ほかのProviderやそれより古いGithubieでは、送信せずに`provider_capability_missing`を返します。更新の結果が失われた場合や要求どおりのTopicsを確認できない場合は、`outcome`を`unknown`とし、自動再送しません。

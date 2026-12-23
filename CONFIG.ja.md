@@ -125,7 +125,7 @@ MSIはログオン中ユーザーの権限で`profile-init`を実行します。
 
 新規導入ではトレイアプリをWindowsログオン時に自動起動します。ホスト状態とログオン自動起動は独立しています。制御pipeは現在のWindowsユーザーだけに許可します。DB・鍵scope・ログはユーザー領域に保持し、運用設定と保存済みendpointは設定所有ユーザーに属します。他ユーザー用の別設定は作成しません。
 
-管理コマンドは`host start`、`host stop`、`host restart`、`host status`と`autostart enable|disable|status`です。自動起動を無効にしても稼働hostは停止せず、host停止でも自動起動は無効になりません。業務CLIはユーザー別endpointへ接続できない場合エラーとなり、別ユーザーprofileやSQLiteへfallbackしません。
+管理コマンドは`host start`、`host stop`、`host restart`、`host status`と`autostart enable|disable|status`です。自動起動はタスク スケジューラのタスク`Akatsukisoft.Moyai.Tray.<ユーザーのSID>`で行います。自動起動を無効にしても稼働hostは停止せず、host停止でも自動起動は無効になりません。業務CLIはユーザー別endpointへ接続できない場合エラーとなり、別ユーザーprofileやSQLiteへfallbackしません。
 
 ホスト出力はユーザー別LocalAppDataのlogsへ保存します。Uninstallでは製品所有の自動起動entryとバイナリだけを削除し、ユーザー別データと旧サービスデータは保持します。リリース前にユーザー分離、複数ユーザー同時起動、Install・Upgrade・rollback・Uninstall・自動起動・データ保持をWindowsで検証します。
 

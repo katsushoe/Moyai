@@ -1,6 +1,8 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Moyai.Configuration;
 
 namespace Moyai.Tray;
 
@@ -170,18 +172,16 @@ public partial class MainForm : Form
 
     private void AutostartItem_Click(object? sender, EventArgs e)
     {
-        string trayPath = Path.Combine(AppContext.BaseDirectory, "Moyai.Tray.exe");
-        using RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)
-            ?? throw new InvalidOperationException(_resources.GetString("CannotOpenStartup", CultureInfo.CurrentUICulture) ?? "Cannot open logon startup settings.");
-        if (autostartItem.Checked)
+        try
         {
-            key.DeleteValue("Akatsukisoft.Moyai.Tray", false);
-            autostartItem.Checked = false;
+            var autostart = TrayAutostart.ForCurrentUser();
+            if (autostartItem.Checked) autostart.Disable();
+            else autostart.Enable(Path.Combine(AppContext.BaseDirectory, "Moyai.Tray.exe"));
+            autostartItem.Checked = !autostartItem.Checked;
         }
-        else
+        catch (Exception exception) when (IsAutostartAccessError(exception))
         {
-            key.SetValue("Akatsukisoft.Moyai.Tray", $"\"{trayPath}\" --autostart", RegistryValueKind.String);
-            autostartItem.Checked = true;
+            MessageBox.Show(TextFor("CannotOpenStartup"), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -291,9 +291,13 @@ public partial class MainForm : Form
         return output;
     }
 
+    /// <summary>登録内容を読めない場合も、トレイ自体は起動できるよう無効として扱います。</summary>
     private static bool IsAutostartEnabled()
     {
-        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-        return key?.GetValue("Akatsukisoft.Moyai.Tray") is string value && value.Contains("Moyai.Tray.exe", StringComparison.OrdinalIgnoreCase);
+        try { return TrayAutostart.ForCurrentUser().EnabledCommand() is not null; }
+        catch (Exception exception) when (IsAutostartAccessError(exception)) { return false; }
     }
+
+    private static bool IsAutostartAccessError(Exception exception) =>
+        exception is COMException or UnauthorizedAccessException or IOException or System.Security.SecurityException;
 }

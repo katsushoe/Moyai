@@ -35,7 +35,7 @@ MCP `pull_request_merge(project, pullRequestId, strategy, expectedSourceCommit, 
 
 Windowsビルド・配布物には、`moyaictl.exe`と同じCLIアセンブリ・依存ファイルを使う実行名`moyaimcp.exe`を含めます。`moyaimcp repository-status --project <登録名>`で稼働中サービスを呼び出します。設定は`<INSTALLFOLDER>\config\moyai.json`だけを使用します。コマンド前後の`--config`は正規化後に同じパスを指す場合だけ受理し、別ファイルは拒否します。設定の`serverUrl`がサービス接続先です。`commands`はサービスのTool schemaを取得します。`--help`と`--version`は設定を読み込まずローカルのヘルプ・CLI版を返し、`version`はサービスの版を取得します。
 
-両実行名で業務コマンド、Project選択、承認、監査、出力、終了コードを維持します。`Moyai.Mcp.exe`はログオンユーザーのsessionで稼働します。`host start|stop|restart|status`は現在のユーザーに限定したnamed pipe経由でプロセスを管理し、`autostart enable|disable|status`はログオン自動起動を別に管理します。一方の設定はもう一方を変更しません。[ADR0017](docs/adr/0017-mcp-command-client-alias.md)と[ADR0019](docs/adr/0019-user-session-mcp-host.md)を参照してください。
+両実行名で業務コマンド、Project選択、承認、監査、出力、終了コードを維持します。`Moyai.Mcp.exe`はログオンユーザーのsessionで稼働します。`host start|stop|restart|status`は現在のユーザーに限定したnamed pipe経由でプロセスを管理し、`autostart enable|disable|status`はログオン自動起動（ユーザー別のタスク スケジューラのタスク）を別に管理します。一方の設定はもう一方を変更しません。[ADR0017](docs/adr/0017-mcp-command-client-alias.md)と[ADR0019](docs/adr/0019-user-session-mcp-host.md)を参照してください。
 
 ## Diffのremote指定（開発中）
 
