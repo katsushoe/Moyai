@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.7.0
+
+- Tray autostart now uses a per-user Task Scheduler task instead of the `Run` registry key, so the tray and the MCP host start at sign-in even when Explorer crashes. An upgrade moves an existing `Run` registration to the task and keeps autostart off if it was turned off, including in Windows startup settings. The tray menu and `autostart enable|disable|status` work as before; uninstallation removes the task, and installer rollback restores the previous registration. See ADR 0030.
+
 ## 2.1.6.0
 
 - Added `repository_topics_get` and `repository_topics_update` (CLI `repository-topics-get` / `repository-topics-update`), which read and replace the GitHub repository Topics of a registered Project through Githubie's owner route. The update replaces the whole list and an empty list removes all Topics; invalid topics return `repository_topics_invalid` without dispatch. Githubie 2.2.7.0 or later (`repository_topics: true`) is required; other Providers and older Githubie versions return `provider_capability_missing` without dispatch. An update whose result is lost or does not show the requested Topics returns outcome `unknown` and is not retried.
